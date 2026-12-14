@@ -3,7 +3,7 @@ all: android ios web
 # The gradle plugin will take care of building the bindings too
 android: targets-android
 	cd platforms/android && \
-		./gradlew publishToMavenLocal
+		./gradlew assembleRelease
 
 android-bindings: android-bindings-armv7 android-bindings-aarch64 android-bindings-x86_64
 
@@ -69,3 +69,12 @@ coverage:
 	@echo "Requires `rustup component add llvm-tools-preview`"
 	@echo "Requires `cargo install cargo-llvm-cov`"
 	cargo llvm-cov --open
+
+install:
+	rm -rf ../viptalk-android-x/libraries/textcomposer/lib/library.aar
+	cp platforms/android/library/build/outputs/aar/library-release.aar ../viptalk-android-x/libraries/textcomposer/lib/library.aar
+	@echo "Installed Android library - DONE"
+	@echo ""
+	rm -rf ../viptalk-android-x/libraries/textcomposer/lib/library-compose.aar
+	cp platforms/android/library-compose/build/outputs/aar/library-compose-release.aar ../viptalk-android-x/libraries/textcomposer/lib/library-compose.aar
+	@echo "Installed Android library compose - DONE"
