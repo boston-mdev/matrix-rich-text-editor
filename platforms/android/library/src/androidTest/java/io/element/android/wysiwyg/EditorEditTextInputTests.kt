@@ -188,7 +188,7 @@ class EditorEditTextInputTests {
                 val cursor = editor.selectionEnd
                 editor.setSelection(cursor, cursor)
                 Assert.assertEquals(
-                    "h<span data-mx-color=\"#ff0000\">ell</span>o",
+                    "h<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ell</span>o",
                     editor.getContentAsMessageHtml(),
                 )
                 val span = editor.editableText.getSpans(1, 4, ForegroundColorSpan::class.java).single()

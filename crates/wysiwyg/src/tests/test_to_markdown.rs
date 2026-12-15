@@ -20,6 +20,22 @@ fn text() {
     assert_to_message_md("abc   def", "abc   def");
 }
 
+#[test]
+fn text_color_in_message_markdown() {
+    assert_to_message_md_no_roundtrip(
+        "a<span data-mx-color=\"#ff0000\">red</span>b<span data-mx-color=\"#0000ff\"><strong>blue</strong></span>",
+        "a{#ff0000}(red)b{#0000ff}(__blue__)",
+    );
+    assert_to_message_md_no_roundtrip(
+        "<span data-mx-color=\"#ff0000\">a<span data-mx-color=\"#0000ff\">b</span>c</span>",
+        "{#ff0000}(a{#0000ff}(b)c)",
+    );
+    assert_to_composer_md(
+        "<span data-mx-color=\"#ff0000\">red</span>",
+        "<span data-mx-color=\"#ff0000\">red</span>",
+    );
+}
+
 // Markdown output contains unescaped special characters but this is ok.
 // Athough the plain text content of a Matrix message _may_ contain markdown,
 // the format is not specified. It is more important for the message to be

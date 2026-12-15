@@ -90,7 +90,8 @@ class RichTextEditorActionsTest {
         assertNotNull(error)
         assertTrue(state.setTextColor("#ff0000"))
         composeTestRule.awaitIdle()
-        assertEquals("h<span data-mx-color=\"#ff0000\">ell</span>o", state.messageHtml)
+        assertEquals("h<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ell</span>o", state.messageHtml)
+        assertEquals("h{#ff0000}(ell)o", state.messageMarkdown)
         assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
         assertEquals(listOf("#ff0000"), state.selectedTextColors)
 
@@ -122,7 +123,7 @@ class RichTextEditorActionsTest {
         assertTrue(state.setTextColor("#ff0000"))
         composeTestRule.awaitIdle()
         assertEquals(
-            "<span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\">b</span>",
+            "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">b</span>",
             state.messageHtml
         )
     }
@@ -139,7 +140,7 @@ class RichTextEditorActionsTest {
         state.setLink("https://example.org")
         composeTestRule.awaitIdle()
         assertEquals(
-            "<span data-mx-color=\"#ff0000\">h</span><a href=\"https://example.org\">ell</a><span data-mx-color=\"#ff0000\">o</span>",
+            "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">h</span><a href=\"https://example.org\">ell</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">o</span>",
             state.messageHtml
         )
         assertEquals(ActionState.DISABLED, state.actions[ComposerAction.COLOR])
@@ -189,7 +190,7 @@ class RichTextEditorActionsTest {
         assertTrue(state.clearTextColor())
         composeTestRule.awaitIdle()
         assertEquals(
-            "<span data-mx-color=\"#ff0000\">a</span>bc<span data-mx-color=\"#0000ff\">d</span>",
+            "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span>bc<span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">d</span>",
             state.messageHtml
         )
         assertEquals(emptyList<String>(), state.selectedTextColors)

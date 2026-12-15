@@ -53,19 +53,19 @@ fn set_link_clears_color_only_on_selected_text() {
     model.set_link(utf16("https://example.org"), vec![]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">ab</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#ff0000\">ef</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ab</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ef</span>"
     );
     assert!(model.action_is_disabled(ComposerAction::Color));
     model.undo();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">abcdef</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">abcdef</span>"
     );
     assert!(model.action_is_reversed(ComposerAction::Color));
     model.redo();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">ab</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#ff0000\">ef</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ab</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ef</span>"
     );
 }
 
@@ -75,7 +75,7 @@ fn set_link_clears_nested_colors_and_keeps_other_formatting() {
     model.set_link(utf16("https://example.org"), vec![]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<strong><span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">bcde</a><span data-mx-color=\"#ff0000\">f</span></strong>"
+        "<strong><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><a href=\"https://example.org\">bcde</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">f</span></strong>"
     );
 }
 
@@ -85,7 +85,7 @@ fn updating_link_clears_its_inherited_and_nested_colors() {
     model.set_link(utf16("https://example.org"), vec![]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\">b</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">b</span>"
     );
 }
 
@@ -99,7 +99,7 @@ fn set_link_with_text_clears_inherited_color() {
     );
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">ab</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\">cd</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ab</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">cd</span>"
     );
 }
 
@@ -109,7 +109,7 @@ fn set_link_preserves_overlapping_colors_outside_selection() {
     model.set_link(utf16("https://example.org"), vec![]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span><span data-mx-color=\"#00ff00\">b</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#00ff00\">e</span><span data-mx-color=\"#ff0000\">f</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">b</span><a href=\"https://example.org\">cd</a><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">e</span><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">f</span>"
     );
 }
 
@@ -119,7 +119,7 @@ fn set_link_across_colored_paragraphs() {
     model.set_link(utf16("https://example.org"), vec![]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">cd</a><span data-mx-color=\"#00ff00\">e</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">cd</a><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">e</span>"
     );
 }
 
@@ -157,7 +157,7 @@ fn set_link_across_blocks_with_shared_color_ancestor() {
     let html = model.get_content_as_message_html().to_string();
     assert_eq!(
         html,
-        "<span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">c</a><span data-mx-color=\"#ff0000\">d</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">c</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">d</span>"
     );
     assert_eq!(model.get_content_as_plain_text(), before);
     model.state.dom.assert_invariants();

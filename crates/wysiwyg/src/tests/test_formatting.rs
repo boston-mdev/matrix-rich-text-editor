@@ -18,10 +18,10 @@ fn text_color_formats_selection_and_round_trips() {
     model.set_text_color("#FF0080").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "a<span data-mx-color=\"#ff0080\">b</span><strong><span data-mx-color=\"#ff0080\">c</span></strong>d"
+        "a<span data-mx-color=\"#ff0080\" style=\"color: #ff0080;\">b</span><strong><span data-mx-color=\"#ff0080\" style=\"color: #ff0080;\">c</span></strong>d"
     );
     let html = model.get_content_as_html();
-    assert!(html.to_string().contains("style=\"color: #ff0080\""));
+    assert!(html.to_string().contains("style=\"color: #ff0080;\""));
     let mut restored = ComposerModel::<Utf16String>::new();
     restored.set_content_from_html(&html).unwrap();
     assert_eq!(restored.get_content_as_html(), html);
@@ -42,7 +42,7 @@ fn legacy_font_color_is_read_and_serialized_as_span() {
     assert_eq!(model.selected_text_colors(), vec!["#ff0000".to_owned()]);
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">hello</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">hello</span>"
     );
     model.clear_text_color().unwrap();
     assert_eq!(model.get_content_as_message_html().to_string(), "hello");
@@ -58,7 +58,7 @@ fn text_color_replaces_mixed_existing_colors_and_preserves_other_formats() {
     model.set_text_color("#0000ff").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a<span data-mx-color=\"#0000ff\">b</span></span><strong><span data-mx-color=\"#00ff00\"><span data-mx-color=\"#0000ff\">cd</span></span></strong><span data-mx-color=\"#0000ff\">e</span>f"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a<span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">b</span></span><strong><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\"><span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">cd</span></span></strong><span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">e</span>f"
     );
 }
 
@@ -70,12 +70,12 @@ fn text_color_replaces_only_the_selected_portion_and_undoes() {
     model.set_text_color("#0000ff").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">ab<span data-mx-color=\"#0000ff\">cd</span>ef</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">ab<span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">cd</span>ef</span>"
     );
     model.undo();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">abcdef</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">abcdef</span>"
     );
     model.redo();
     assert!(model
@@ -117,7 +117,7 @@ fn clear_text_color_preserves_outside_colors_and_other_formats() {
     model.clear_text_color().unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span><strong><span data-mx-color=\"#00ff00\">b</span>cd<span data-mx-color=\"#00ff00\">e</span></strong><span data-mx-color=\"#ff0000\">f</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span><strong><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">b</span>cd<span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">e</span></strong><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">f</span>"
     );
     assert!(model.selected_text_colors().is_empty());
     model.undo();
@@ -132,7 +132,7 @@ fn clear_text_color_across_colors_and_uncolored_text() {
     model.clear_text_color().unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span>bcde<span data-mx-color=\"#0000ff\">f</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span>bcde<span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">f</span>"
     );
 }
 
@@ -153,7 +153,7 @@ fn clear_text_color_handles_reversed_selection_and_mentions() {
     model.clear_text_color().unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">😀</span><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a><span data-mx-color=\"#ff0000\">z</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">😀</span><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">z</span>"
     );
 }
 
@@ -166,7 +166,7 @@ fn clear_text_color_across_paragraphs_preserves_text_and_selection() {
     model.clear_text_color().unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a</span>b<br />c<span data-mx-color=\"#ff0000\">d</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span>b<br />c<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">d</span>"
     );
     assert_eq!(model.get_content_as_plain_text(), before);
     assert_eq!(model.get_selection(), selection);
@@ -240,7 +240,7 @@ fn text_color_skips_links_and_preserves_undo() {
     model.set_text_color("#ff0000").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "a<span data-mx-color=\"#ff0000\">b</span><a href=\"https://example.org\"><strong>li</strong>nk</a><span data-mx-color=\"#ff0000\">c</span>d"
+        "a<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">b</span><a href=\"https://example.org\"><strong>li</strong>nk</a><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">c</span>d"
     );
     model.undo();
     assert_eq!(model.get_content_as_message_html(), before);
@@ -253,7 +253,7 @@ fn text_color_skips_code_blocks_in_mixed_selection() {
     model.set_text_color("#123456").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#123456\">before</span><pre><code>code</code></pre><span data-mx-color=\"#123456\">after</span>"
+        "<span data-mx-color=\"#123456\" style=\"color: #123456;\">before</span><pre><code>code</code></pre><span data-mx-color=\"#123456\" style=\"color: #123456;\">after</span>"
     );
 }
 
@@ -266,7 +266,7 @@ fn text_color_allows_mentions_in_mixed_link_selection() {
     model.set_text_color("#123456").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<a href=\"https://example.org\">link</a><span data-mx-color=\"#123456\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></span>"
+        "<a href=\"https://example.org\">link</a><span data-mx-color=\"#123456\" style=\"color: #123456;\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></span>"
     );
 }
 
@@ -276,7 +276,7 @@ fn text_color_recolors_nested_colors_without_affecting_boundaries() {
     model.set_text_color("#0000ff").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\">a<span data-mx-color=\"#00ff00\">b<span data-mx-color=\"#0000ff\">cd</span>e</span>f</span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a<span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">b<span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\">cd</span>e</span>f</span>"
     );
 }
 
@@ -300,7 +300,7 @@ fn text_color_can_reapply_an_outer_color_over_an_inner_one() {
     model.set_text_color("#ff0000").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#ff0000\"><span data-mx-color=\"#0000ff\"><span data-mx-color=\"#ff0000\">hello</span></span></span>"
+        "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\"><span data-mx-color=\"#0000ff\" style=\"color: #0000ff;\"><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">hello</span></span></span>"
     );
 }
 
@@ -313,7 +313,7 @@ fn text_color_formats_a_mention_as_an_atomic_node() {
     model.set_text_color("#123456").unwrap();
     assert_eq!(
         model.get_content_as_message_html().to_string(),
-        "<span data-mx-color=\"#123456\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></span>"
+        "<span data-mx-color=\"#123456\" style=\"color: #123456;\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></span>"
     );
 }
 
@@ -324,7 +324,7 @@ fn text_color_formats_reversed_selection_across_paragraphs_and_unicode() {
     model.set_text_color("#123456").unwrap();
     assert_eq!(
         model.get_content_as_html().to_string(),
-        "<p>a<span data-mx-color=\"#123456\" style=\"color: #123456\">😀</span></p><p><span data-mx-color=\"#123456\" style=\"color: #123456\">b</span>cd</p>"
+        "<p>a<span data-mx-color=\"#123456\" style=\"color: #123456;\">😀</span></p><p><span data-mx-color=\"#123456\" style=\"color: #123456;\">b</span>cd</p>"
     );
 }
 

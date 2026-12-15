@@ -616,10 +616,10 @@ where
                             .as_ref(),
                     ),
                 )];
-                if !as_message && crate::format_type::valid_text_color(color) {
+                if crate::format_type::valid_text_color(color) {
                     attrs.push((
                         S::from("style"),
-                        S::from(format!("color: {color}").as_str()),
+                        S::from(format!("color: {color};").as_str()),
                     ));
                 }
                 self.fmt_tag_open(&S::from("span"), formatter, &Some(attrs));
@@ -972,13 +972,22 @@ where
             }
 
             Formatting(TextColor(color)) => {
-                buffer.push("<span data-mx-color=\"");
-                buffer.push(
-                    html_escape::encode_double_quoted_attribute(color).as_ref(),
-                );
-                buffer.push("\">");
-                fmt_children(self, buffer, &options, as_message)?;
-                buffer.push("</span>");
+                if as_message {
+                    buffer.push("{");
+                    buffer.push(color.as_str());
+                    buffer.push("}(");
+                    fmt_children(self, buffer, &options, as_message)?;
+                    buffer.push(")");
+                } else {
+                    buffer.push("<span data-mx-color=\"");
+                    buffer.push(
+                        html_escape::encode_double_quoted_attribute(color)
+                            .as_ref(),
+                    );
+                    buffer.push("\">");
+                    fmt_children(self, buffer, &options, as_message)?;
+                    buffer.push("</span>");
+                }
             }
 
             Link(url) => {

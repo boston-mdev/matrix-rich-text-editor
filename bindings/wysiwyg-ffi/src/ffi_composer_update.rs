@@ -70,11 +70,12 @@ mod test {
             )
             .unwrap();
         model.select(1, 2);
+        assert_eq!(model.get_content_as_message_markdown(), "{#ff0000}(abc)");
         model.clear_text_color().unwrap();
         assert!(model.selected_text_colors().is_empty());
         assert_eq!(
             model.get_content_as_message_html(),
-            "<span data-mx-color=\"#ff0000\">a</span>b<span data-mx-color=\"#ff0000\">c</span>"
+            "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">a</span>b<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">c</span>"
         );
         model.select(0, 0);
         assert!(matches!(
