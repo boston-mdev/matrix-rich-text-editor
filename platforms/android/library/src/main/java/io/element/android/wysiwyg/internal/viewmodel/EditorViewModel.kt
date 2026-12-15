@@ -107,6 +107,7 @@ internal class EditorViewModel(
                     InlineFormat.Underline -> composer?.underline()
                     InlineFormat.StrikeThrough -> composer?.strikeThrough()
                     InlineFormat.InlineCode -> composer?.inlineCode()
+                    is InlineFormat.TextColor -> composer?.setTextColor(action.format.color)
                 }
 
                 is EditorInputAction.SetTextColor -> composer?.setTextColor(action.color)
@@ -145,7 +146,10 @@ internal class EditorViewModel(
                 is EditorInputAction.UpdateSelection -> composer?.select(action.start, action.end)
             }
         }.onFailure { error ->
-            if (action is EditorInputAction.SetTextColor && error is TextColorException) throw error
+            if (error is TextColorException &&
+                (action is EditorInputAction.SetTextColor ||
+                    action is EditorInputAction.ApplyInlineFormat && action.format is InlineFormat.TextColor)
+            ) throw error
             onComposerFailure(error)
         }
             .getOrNull()

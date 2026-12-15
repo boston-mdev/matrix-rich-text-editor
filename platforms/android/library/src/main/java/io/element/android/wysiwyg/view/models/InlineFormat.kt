@@ -22,4 +22,6 @@ sealed interface InlineFormat {
     data object Underline: InlineFormat
     data object StrikeThrough: InlineFormat
     data object InlineCode: InlineFormat
+    /** Applies a `#RRGGBB` color to a non-empty selection. */
+    data class TextColor(val color: String): InlineFormat
 }

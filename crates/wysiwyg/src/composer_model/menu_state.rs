@@ -165,7 +165,7 @@ where
                 InlineFormatType::InlineCode => {
                     Some(ComposerAction::InlineCode)
                 }
-                InlineFormatType::TextColor(_) => None,
+                InlineFormatType::TextColor(_) => Some(ComposerAction::Color),
             },
             ContainerNodeKind::Link(_) => Some(ComposerAction::Link),
             ContainerNodeKind::List(list_type) => match list_type {
@@ -227,6 +227,7 @@ where
                 ComposerAction::Underline,
                 ComposerAction::StrikeThrough,
                 ComposerAction::Link,
+                ComposerAction::Color,
             ])
         } else if contains_code_block(locations) {
             disabled_actions.extend(vec![
@@ -235,6 +236,7 @@ where
                 ComposerAction::UnorderedList,
                 ComposerAction::Quote,
                 ComposerAction::Link,
+                ComposerAction::Color,
             ])
         }
         disabled_actions

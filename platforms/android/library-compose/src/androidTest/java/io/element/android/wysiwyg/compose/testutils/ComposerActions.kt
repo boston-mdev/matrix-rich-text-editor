@@ -27,6 +27,7 @@ object ComposerActions {
             ComposerAction.BOLD to ActionState.ENABLED,
             ComposerAction.LINK to ActionState.ENABLED,
             ComposerAction.INLINE_CODE to ActionState.ENABLED,
+            ComposerAction.COLOR to ActionState.ENABLED,
             ComposerAction.CODE_BLOCK to ActionState.ENABLED,
             ComposerAction.UNINDENT to ActionState.DISABLED
         )

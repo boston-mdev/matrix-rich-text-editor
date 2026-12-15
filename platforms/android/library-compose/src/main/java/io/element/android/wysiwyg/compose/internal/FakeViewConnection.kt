@@ -173,4 +173,5 @@ private fun InlineFormat.toComposerAction() = when (this) {
     InlineFormat.StrikeThrough -> ComposerAction.STRIKE_THROUGH
     InlineFormat.InlineCode -> ComposerAction.INLINE_CODE
     InlineFormat.Underline -> ComposerAction.UNDERLINE
+    is InlineFormat.TextColor -> ComposerAction.COLOR
 }

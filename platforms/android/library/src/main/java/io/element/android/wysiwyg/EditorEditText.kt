@@ -390,7 +390,15 @@ class EditorEditText : AppCompatEditText {
         setSelectionFromComposerUpdate(result.selection.first, result.selection.last)
     }
 
+    /**
+     * Toggle a format, or apply a color when [inlineFormat] is [InlineFormat.TextColor].
+     *
+     * @throws TextColorException If the color or selection is invalid.
+     */
     fun toggleInlineFormat(inlineFormat: InlineFormat): Boolean {
+        if (inlineFormat is InlineFormat.TextColor) {
+            return setTextColor(inlineFormat.color)
+        }
         val compositionStart = BaseInputConnection.getComposingSpanStart(editableText)
         val compositionEnd = BaseInputConnection.getComposingSpanEnd(editableText)
 

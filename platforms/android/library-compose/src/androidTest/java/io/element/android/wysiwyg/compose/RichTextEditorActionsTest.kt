@@ -91,6 +91,16 @@ class RichTextEditorActionsTest {
         assertTrue(state.setTextColor("#ff0000"))
         composeTestRule.awaitIdle()
         assertEquals("h<font data-mx-color=\"#ff0000\">ell</font>o", state.messageHtml)
+        assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+
+        state.toggleInlineFormat(InlineFormat.TextColor("#0000ff"))
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+        assertTrue(state.messageHtml.contains("data-mx-color=\"#0000ff\""))
+
+        state.setSelection(0, 2)
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.ENABLED, state.actions[ComposerAction.COLOR])
     }
 
     @Test
@@ -190,6 +200,7 @@ class RichTextEditorActionsTest {
                     ComposerAction.STRIKE_THROUGH to ActionState.DISABLED,
                     ComposerAction.ITALIC to ActionState.DISABLED,
                     ComposerAction.UNDERLINE to ActionState.DISABLED,
+                    ComposerAction.COLOR to ActionState.DISABLED,
                 )
             ),
             state.actions

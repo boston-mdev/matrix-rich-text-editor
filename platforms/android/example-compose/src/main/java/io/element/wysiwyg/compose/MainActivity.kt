@@ -216,6 +216,10 @@ class MainActivity : ComponentActivity() {
                                         InlineFormat.StrikeThrough
                                     )
 
+                                    ComposerAction.COLOR -> state.toggleInlineFormat(
+                                        InlineFormat.TextColor("#FF0000")
+                                    )
+
                                     ComposerAction.UNDERLINE -> state.toggleInlineFormat(
                                         InlineFormat.Underline
                                     )

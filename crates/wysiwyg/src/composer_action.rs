@@ -22,4 +22,5 @@ pub enum ComposerAction {
     Unindent,
     CodeBlock,
     Quote,
+    Color,
 }

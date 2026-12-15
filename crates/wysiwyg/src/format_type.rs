@@ -37,7 +37,7 @@ impl InlineFormatType {
             }
             InlineFormatType::Underline => Some(ComposerAction::Underline),
             InlineFormatType::InlineCode => Some(ComposerAction::InlineCode),
-            InlineFormatType::TextColor(_) => None,
+            InlineFormatType::TextColor(_) => Some(ComposerAction::InlineCode),
         }
     }
 }

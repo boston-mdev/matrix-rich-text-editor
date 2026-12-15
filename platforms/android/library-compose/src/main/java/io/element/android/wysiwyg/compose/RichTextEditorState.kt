@@ -67,9 +67,15 @@ class RichTextEditorState(
      * Toggle inline formatting on the current selection.
      *
      * @param inlineFormat which format to toggle (e.g. [InlineFormat.Bold])
+     * [InlineFormat.TextColor] applies a color rather than toggling it.
+     * @throws TextColorException For an invalid color or unsupported selection.
      */
     suspend fun toggleInlineFormat(inlineFormat: InlineFormat) {
-        _viewActions.emit(ViewAction.ToggleInlineFormat(inlineFormat))
+        if (inlineFormat is InlineFormat.TextColor) {
+            setTextColor(inlineFormat.color)
+        } else {
+            _viewActions.emit(ViewAction.ToggleInlineFormat(inlineFormat))
+        }
     }
 
     /**

@@ -181,6 +181,31 @@ internal class EditorViewModelTest {
     }
 
     @Test
+    fun `text color inline format applies color and updates menu state`() {
+        composer.givenTextColorResult(composerStateUpdate)
+
+        val result = viewModel.processInput(EditorInputAction.ApplyInlineFormat(InlineFormat.TextColor("#ff0000")))
+
+        verify {
+            composer.instance.setTextColor("#ff0000")
+            actionsStatesCallback(actionStates)
+        }
+        assertThat(result, equalTo(replaceTextResult))
+    }
+
+    @Test
+    fun `text color inline format propagates validation errors`() {
+        val error = mockk<TextColorException>()
+        every { composer.instance.setTextColor("#bad") } throws error
+
+        val result = runCatching {
+            viewModel.processInput(EditorInputAction.ApplyInlineFormat(InlineFormat.TextColor("#bad")))
+        }
+
+        assertThat(result.exceptionOrNull(), equalTo(error))
+    }
+
+    @Test
     fun `text color validation errors are returned to the caller`() {
         val error = mockk<TextColorException>()
         every { composer.instance.setTextColor("#bad") } throws error

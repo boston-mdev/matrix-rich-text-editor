@@ -66,6 +66,30 @@ fn formatting_updates_reversed_actions() {
 }
 
 #[test]
+fn text_color_menu_state_follows_selection() {
+    let mut model = cm("a{bc}|d");
+    assert!(model.action_is_enabled(ComposerAction::Color));
+    model.set_text_color("#ff0000").unwrap();
+    assert!(model.action_is_reversed(ComposerAction::Color));
+    model.select(Location::from(0), Location::from(2));
+    assert!(model.action_is_enabled(ComposerAction::Color));
+    model.select(Location::from(2), Location::from(3));
+    assert!(model.action_is_reversed(ComposerAction::Color));
+    model.undo();
+    assert!(model.action_is_enabled(ComposerAction::Color));
+}
+
+#[test]
+fn text_color_state_intersects_colored_leaves_regardless_of_color() {
+    let model = cm("<font data-mx-color=\"#ff0000\">{a</font><strong><font data-mx-color=\"#0000ff\">b}|</font></strong>c");
+    assert!(model.action_is_reversed(ComposerAction::Color));
+    assert!(model.action_is_enabled(ComposerAction::Bold));
+
+    let model = cm("<font data-mx-color=\"#ff0000\">{a</font>b}|");
+    assert!(model.action_is_enabled(ComposerAction::Color));
+}
+
+#[test]
 fn updating_model_updates_disabled_actions() {
     let mut model = cm("|");
     assert!(model.action_is_enabled(ComposerAction::Bold));
@@ -289,6 +313,7 @@ fn assert_formatting_actions_and_links_are_disabled(
     assert!(model.action_is_disabled(ComposerAction::Underline));
     assert!(model.action_is_disabled(ComposerAction::StrikeThrough));
     assert!(model.action_is_disabled(ComposerAction::Link));
+    assert!(model.action_is_disabled(ComposerAction::Color));
 }
 
 fn replace_text(model: &mut ComposerModel<Utf16String>, new_text: &str) {

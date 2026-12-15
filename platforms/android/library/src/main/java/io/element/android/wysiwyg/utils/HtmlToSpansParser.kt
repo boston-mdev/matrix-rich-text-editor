@@ -139,6 +139,7 @@ internal class HtmlToSpansParser(
             InlineFormat.StrikeThrough -> StrikethroughSpan()
             // This is handled in parseInlineCode instead
             InlineFormat.InlineCode -> return
+            is InlineFormat.TextColor -> return
         }
         inSpans(span) {
             parseChildren(element)

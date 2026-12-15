@@ -648,6 +648,7 @@ pub enum ComposerAction {
     Unindent,
     CodeBlock,
     Quote,
+    Color,
 }
 
 impl ComposerAction {
@@ -667,6 +668,7 @@ impl ComposerAction {
             wysiwyg::ComposerAction::Unindent => Self::Unindent,
             wysiwyg::ComposerAction::CodeBlock => Self::CodeBlock,
             wysiwyg::ComposerAction::Quote => Self::Quote,
+            wysiwyg::ComposerAction::Color => Self::Color,
         }
     }
 }
@@ -688,6 +690,7 @@ impl From<&ComposerAction> for wysiwyg::ComposerAction {
             ComposerAction::Unindent => Self::Unindent,
             ComposerAction::CodeBlock => Self::CodeBlock,
             ComposerAction::Quote => Self::Quote,
+            ComposerAction::Color => Self::Color,
         }
     }
 }
