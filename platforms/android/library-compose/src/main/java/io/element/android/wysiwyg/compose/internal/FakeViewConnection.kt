@@ -56,6 +56,7 @@ internal class FakeViewActionCollector(
             ViewAction.ToggleCodeBlock -> toggleCodeBlock()
             is ViewAction.ToggleInlineFormat -> toggleInlineFormat(value.inlineFormat)
             is ViewAction.SetTextColor -> value.result.complete(false)
+            is ViewAction.ClearTextColor -> value.result.complete(false)
             is ViewAction.ToggleList -> toggleList(value.ordered)
             ViewAction.ToggleQuote -> toggleQuote()
             ViewAction.Undo -> undo()

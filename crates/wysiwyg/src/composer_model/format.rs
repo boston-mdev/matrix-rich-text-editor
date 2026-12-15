@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE in the repository root for full details.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::composer_model::menu_state::MenuStateComputeType;
 use crate::dom::action_list::DomActionList;
@@ -105,6 +105,202 @@ where
             &InlineFormatType::TextColor(color.to_ascii_lowercase()),
         );
         Ok(self.create_update_replace_all())
+    }
+
+    /// Remove text colors from a non-empty selection where the DOM can be
+    /// preserved without introducing mixed block and inline siblings.
+    pub fn clear_text_color(
+        &mut self,
+    ) -> Result<ComposerUpdate<S>, TextColorError> {
+        let (start, end) = self.safe_selection();
+        if start == end {
+            return Err(TextColorError::EmptySelection);
+        }
+        if self.selected_text_colors().is_empty() {
+            return Ok(ComposerUpdate::keep());
+        }
+
+        let range = self.state.dom.find_range(start, end);
+        let leaves: HashMap<_, _> = range
+            .leaves()
+            .map(|location| (location.node_handle.clone(), location))
+            .collect();
+        let ancestors: HashSet<_> =
+            leaves.keys().flat_map(DomHandle::with_ancestors).collect();
+        let (children, changed) = Self::clear_colors_in_children(
+            self.state.dom.children(),
+            &leaves,
+            &ancestors,
+            None,
+        );
+        if !changed {
+            return Ok(ComposerUpdate::keep());
+        }
+        self.push_state_to_history();
+        self.state.dom = Dom::new(children);
+        Ok(self.create_update_replace_all())
+    }
+
+    fn clear_colors_in_node(
+        node: &DomNode<S>,
+        leaves: &HashMap<DomHandle, &DomLocation>,
+        ancestors: &HashSet<DomHandle>,
+        inherited: Option<&InlineFormatType>,
+    ) -> (Vec<DomNode<S>>, bool) {
+        if !ancestors.contains(&node.handle()) {
+            return (vec![Self::preserve_text_color(node, inherited)], false);
+        }
+
+        match node {
+            DomNode::Container(container) => {
+                let color = match container.kind() {
+                    ContainerNodeKind::Formatting(
+                        format @ InlineFormatType::TextColor(_),
+                    ) => Some(format),
+                    _ => inherited,
+                };
+                let (children, changed) = Self::clear_colors_in_children(
+                    container.children(),
+                    leaves,
+                    ancestors,
+                    color,
+                );
+                if !changed {
+                    return (
+                        vec![Self::preserve_text_color(node, inherited)],
+                        false,
+                    );
+                }
+                if matches!(
+                    container.kind(),
+                    ContainerNodeKind::Formatting(InlineFormatType::TextColor(
+                        _
+                    ))
+                ) {
+                    (children, true)
+                } else {
+                    (
+                        vec![DomNode::Container(
+                            container.clone_with_new_children(children),
+                        )],
+                        true,
+                    )
+                }
+            }
+            DomNode::Text(text) if inherited.is_some() => {
+                let location = leaves[&node.handle()];
+                if location.start_offset == location.end_offset {
+                    return (
+                        vec![Self::preserve_text_color(node, inherited)],
+                        false,
+                    );
+                }
+                let mut result = Vec::new();
+                if location.start_offset > 0 {
+                    result.push(Self::preserve_text_color(
+                        &DomNode::new_text(
+                            text.data()[..location.start_offset].to_owned(),
+                        ),
+                        inherited,
+                    ));
+                }
+                result.push(DomNode::new_text(
+                    text.data()[location.start_offset..location.end_offset]
+                        .to_owned(),
+                ));
+                if location.end_offset < location.length {
+                    result.push(Self::preserve_text_color(
+                        &DomNode::new_text(
+                            text.data()[location.end_offset..].to_owned(),
+                        ),
+                        inherited,
+                    ));
+                }
+                (result, true)
+            }
+            _ if inherited.is_some() && leaves.contains_key(&node.handle()) => {
+                (vec![node.clone()], true)
+            }
+            _ => (vec![node.clone()], false),
+        }
+    }
+
+    fn clear_colors_in_children(
+        nodes: &[DomNode<S>],
+        leaves: &HashMap<DomHandle, &DomLocation>,
+        ancestors: &HashSet<DomHandle>,
+        inherited: Option<&InlineFormatType>,
+    ) -> (Vec<DomNode<S>>, bool) {
+        let mut replacements: Vec<_> = nodes
+            .iter()
+            .map(|node| {
+                Self::clear_colors_in_node(node, leaves, ancestors, inherited)
+            })
+            .collect();
+        let has_block = replacements
+            .iter()
+            .flat_map(|(nodes, _)| nodes)
+            .any(DomNode::is_block_node);
+        let has_inline = replacements
+            .iter()
+            .flat_map(|(nodes, _)| nodes)
+            .any(|node| !node.is_block_node());
+        if has_block && has_inline {
+            // Unwrapping a color must not expose block nodes beside inline nodes.
+            for (original, (replacement, changed)) in
+                nodes.iter().zip(&mut replacements)
+            {
+                if replacement.iter().any(|node| {
+                    node.is_block_node() != original.is_block_node()
+                }) {
+                    *replacement =
+                        vec![Self::preserve_text_color(original, inherited)];
+                    *changed = false;
+                }
+            }
+        }
+        let mut children = Vec::new();
+        let mut changed = false;
+        for (replacement, child_changed) in replacements {
+            changed |= child_changed;
+            for child in replacement {
+                Self::append_without_adjacent_text(&mut children, child);
+            }
+        }
+        (children, changed)
+    }
+
+    fn preserve_text_color(
+        node: &DomNode<S>,
+        color: Option<&InlineFormatType>,
+    ) -> DomNode<S> {
+        let Some(color) = color else {
+            return node.clone();
+        };
+        if node.is_block_node() {
+            let container = node.as_container().unwrap();
+            let children = container
+                .children()
+                .iter()
+                .map(|child| Self::preserve_text_color(child, Some(color)))
+                .collect();
+            DomNode::Container(container.clone_with_new_children(children))
+        } else {
+            DomNode::new_formatting(color.clone(), vec![node.clone()])
+        }
+    }
+
+    fn append_without_adjacent_text(
+        nodes: &mut Vec<DomNode<S>>,
+        mut node: DomNode<S>,
+    ) {
+        if let (Some(DomNode::Text(previous)), DomNode::Text(next)) =
+            (nodes.last_mut(), &mut node)
+        {
+            previous.push(next);
+        } else {
+            nodes.push(node);
+        }
     }
 
     pub(crate) fn can_apply_text_color_to(

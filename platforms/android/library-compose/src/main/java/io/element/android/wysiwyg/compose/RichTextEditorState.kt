@@ -87,6 +87,23 @@ class RichTextEditorState(
      * @throws IllegalStateException If the editor is released before processing the request.
      */
     suspend fun setTextColor(color: String): Boolean {
+        return processTextColorAction { ViewAction.SetTextColor(color, it) }
+    }
+
+    /**
+     * Remove text colors from the selection where the document structure can be preserved.
+     *
+     * @return Whether any color was removed.
+     * @throws TextColorException If the selection is empty.
+     * @throws IllegalStateException If the editor is released before processing the request.
+     */
+    suspend fun clearTextColor(): Boolean {
+        return processTextColorAction { ViewAction.ClearTextColor(it) }
+    }
+
+    private suspend fun processTextColorAction(
+        action: (CompletableDeferred<Boolean>) -> ViewAction,
+    ): Boolean {
         waitUntilReady()
         val result = CompletableDeferred<Boolean>()
         synchronized(pendingTextColors) {
@@ -94,7 +111,7 @@ class RichTextEditorState(
             pendingTextColors.add(result)
         }
         try {
-            _viewActions.emit(ViewAction.SetTextColor(color, result))
+            _viewActions.emit(action(result))
             return result.await()
         } finally {
             result.cancel()

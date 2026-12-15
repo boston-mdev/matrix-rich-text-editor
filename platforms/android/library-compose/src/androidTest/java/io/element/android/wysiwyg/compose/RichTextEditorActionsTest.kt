@@ -177,6 +177,40 @@ class RichTextEditorActionsTest {
     }
 
     @Test
+    fun testClearTextColor() = runTest {
+        val state = StateFactory.createState()
+        composeTestRule.showContent(state)
+        state.setHtml("<font data-mx-color=\"#ff0000\">ab</font><font data-mx-color=\"#0000ff\">cd</font>")
+        composeTestRule.awaitIdle()
+        state.setSelection(1, 3)
+        composeTestRule.awaitIdle()
+        assertEquals(listOf("#ff0000", "#0000ff"), state.selectedTextColors)
+
+        assertTrue(state.clearTextColor())
+        composeTestRule.awaitIdle()
+        assertEquals(
+            "<font data-mx-color=\"#ff0000\">a</font>bc<font data-mx-color=\"#0000ff\">d</font>",
+            state.messageHtml
+        )
+        assertEquals(emptyList<String>(), state.selectedTextColors)
+        assertEquals(false, state.clearTextColor())
+
+        state.undo()
+        composeTestRule.awaitIdle()
+        assertEquals(listOf("#ff0000", "#0000ff"), state.selectedTextColors)
+
+        state.setSelection(0)
+        composeTestRule.awaitIdle()
+        val error = try {
+            state.clearTextColor()
+            null
+        } catch (error: TextColorException) {
+            error
+        }
+        assertNotNull(error)
+    }
+
+    @Test
     fun testStrikeThrough() = runTest {
         val state = StateFactory.createState()
         composeTestRule.showContent(state)

@@ -238,6 +238,13 @@ impl ComposerModel {
         Ok(Arc::new(ComposerUpdate::from(update)))
     }
 
+    pub fn clear_text_color(
+        self: &Arc<Self>,
+    ) -> Result<Arc<ComposerUpdate>, TextColorError> {
+        let update = self.inner.lock().unwrap().clear_text_color()?;
+        Ok(Arc::new(ComposerUpdate::from(update)))
+    }
+
     pub fn strike_through(self: &Arc<Self>) -> Arc<ComposerUpdate> {
         Arc::new(ComposerUpdate::from(
             self.inner.lock().unwrap().strike_through(),

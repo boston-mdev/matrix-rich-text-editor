@@ -68,6 +68,8 @@ internal sealed interface EditorInputAction {
 
     data class SetTextColor(val color: String): EditorInputAction
 
+    data object ClearTextColor: EditorInputAction
+
     object CodeBlock: EditorInputAction
 
     object Quote: EditorInputAction

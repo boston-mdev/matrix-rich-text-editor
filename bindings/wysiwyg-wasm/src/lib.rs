@@ -273,6 +273,13 @@ impl ComposerModel {
             .map_err(|error| JsValue::from_str(&error.to_string()))
     }
 
+    pub fn clear_text_color(&mut self) -> Result<ComposerUpdate, JsValue> {
+        self.inner
+            .clear_text_color()
+            .map(ComposerUpdate::from)
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
     pub fn strike_through(&mut self) -> ComposerUpdate {
         ComposerUpdate::from(self.inner.strike_through())
     }

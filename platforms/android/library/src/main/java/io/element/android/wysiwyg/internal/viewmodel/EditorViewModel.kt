@@ -119,6 +119,7 @@ internal class EditorViewModel(
                 }
 
                 is EditorInputAction.SetTextColor -> composer?.setTextColor(action.color)
+                EditorInputAction.ClearTextColor -> composer?.clearTextColor()
 
                 is EditorInputAction.DeleteIn -> composer?.deleteIn(
                     action.start.toUInt(),
@@ -156,6 +157,7 @@ internal class EditorViewModel(
         }.onFailure { error ->
             if (error is TextColorException &&
                 (action is EditorInputAction.SetTextColor ||
+                    action is EditorInputAction.ClearTextColor ||
                     action is EditorInputAction.ApplyInlineFormat && action.format is InlineFormat.TextColor)
             ) throw error
             onComposerFailure(error)

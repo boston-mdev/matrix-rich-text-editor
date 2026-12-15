@@ -446,6 +446,20 @@ class EditorEditText : AppCompatEditText {
         return true
     }
 
+    /**
+     * Remove text colors from the selection where the document structure can be preserved.
+     *
+     * @return Whether any color was removed.
+     * @throws TextColorException If the selection is empty.
+     */
+    @Throws(TextColorException::class)
+    fun clearTextColor(): Boolean {
+        val result = processInputAsTextResult(EditorInputAction.ClearTextColor) ?: return false
+        setTextFromComposerUpdate(result.text)
+        setSelectionFromComposerUpdate(result.selection.first, result.selection.last)
+        return true
+    }
+
     fun toggleCodeBlock(): Boolean {
         val result = processInputAsTextResult(EditorInputAction.CodeBlock) ?: return false
         setTextFromComposerUpdate(result.text)

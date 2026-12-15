@@ -224,6 +224,29 @@ internal class EditorViewModelTest {
     }
 
     @Test
+    fun `clear text color calls the composer and returns its update`() {
+        every { composer.instance.clearTextColor() } returns composerStateUpdate
+
+        val result = viewModel.processInput(EditorInputAction.ClearTextColor)
+
+        verify {
+            composer.instance.clearTextColor()
+            actionsStatesCallback(actionStates)
+        }
+        assertThat(result, equalTo(replaceTextResult))
+    }
+
+    @Test
+    fun `clear text color propagates validation errors`() {
+        val error = mockk<TextColorException>()
+        every { composer.instance.clearTextColor() } throws error
+
+        val result = runCatching { viewModel.processInput(EditorInputAction.ClearTextColor) }
+
+        assertThat(result.exceptionOrNull(), equalTo(error))
+    }
+
+    @Test
     fun `text color validation errors are returned to the caller`() {
         val error = mockk<TextColorException>()
         every { composer.instance.setTextColor("#bad") } throws error

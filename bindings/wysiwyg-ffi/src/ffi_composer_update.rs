@@ -62,6 +62,28 @@ mod test {
     }
 
     #[test]
+    fn clear_text_color_updates_ffi_model() {
+        let model = Arc::new(ComposerModel::new());
+        model
+            .set_content_from_html(
+                "<font data-mx-color=\"#ff0000\">abc</font>".into(),
+            )
+            .unwrap();
+        model.select(1, 2);
+        model.clear_text_color().unwrap();
+        assert!(model.selected_text_colors().is_empty());
+        assert_eq!(
+            model.get_content_as_message_html(),
+            "<font data-mx-color=\"#ff0000\">a</font>b<font data-mx-color=\"#ff0000\">c</font>"
+        );
+        model.select(0, 0);
+        assert!(matches!(
+            model.clear_text_color(),
+            Err(crate::ffi_composer_model::TextColorError::EmptySelection)
+        ));
+    }
+
+    #[test]
     fn initial_menu_update_is_populated() {
         let model = Arc::new(ComposerModel::new());
         let update = model.replace_text(String::from(""));

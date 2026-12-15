@@ -38,6 +38,7 @@ import io.element.android.wysiwyg.compose.internal.toStyleConfig
 import io.element.android.wysiwyg.display.MentionDisplayHandler
 import io.element.android.wysiwyg.display.TextDisplay
 import io.element.android.wysiwyg.utils.RustErrorCollector
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -203,16 +204,10 @@ private fun RealEditor(
                             .collect {
                                 when (it) {
                                     is ViewAction.ToggleInlineFormat -> toggleInlineFormat(it.inlineFormat)
-                                    is ViewAction.SetTextColor -> {
-                                        if (it.result.isActive) {
-                                            try {
-                                                it.result.complete(setTextColor(it.color))
-                                            } catch (error: Exception) {
-                                                it.result.completeExceptionally(error)
-                                                if (error !is uniffi.wysiwyg_composer.TextColorException) throw error
-                                            }
-                                        }
-                                    }
+                                    is ViewAction.SetTextColor ->
+                                        completeTextColorAction(it.result) { setTextColor(it.color) }
+                                    is ViewAction.ClearTextColor ->
+                                        completeTextColorAction(it.result) { clearTextColor() }
                                     is ViewAction.ToggleList -> toggleList(it.ordered)
                                     is ViewAction.ToggleCodeBlock -> toggleCodeBlock()
                                     is ViewAction.ToggleQuote -> toggleQuote()
@@ -260,6 +255,17 @@ private fun RealEditor(
             }
         }
     )
+}
+
+private fun completeTextColorAction(result: CompletableDeferred<Boolean>, action: () -> Boolean) {
+    if (result.isActive) {
+        try {
+            result.complete(action())
+        } catch (error: Exception) {
+            result.completeExceptionally(error)
+            if (error !is uniffi.wysiwyg_composer.TextColorException) throw error
+        }
+    }
 }
 
 @Composable

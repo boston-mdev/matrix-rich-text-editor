@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 internal sealed class ViewAction {
     data class ToggleInlineFormat(val inlineFormat: InlineFormat): ViewAction()
     data class SetTextColor(val color: String, val result: CompletableDeferred<Boolean>): ViewAction()
+    data class ClearTextColor(val result: CompletableDeferred<Boolean>): ViewAction()
     data class ToggleList(val ordered: Boolean): ViewAction()
     data object ToggleCodeBlock: ViewAction()
     data object ToggleQuote: ViewAction()

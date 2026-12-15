@@ -99,6 +99,111 @@ fn text_color_rejects_inline_code() {
 }
 
 #[test]
+fn clear_text_color_preserves_outside_colors_and_other_formats() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\"><strong>b{cd}|e</strong></font>f</font>");
+    let before = model.get_content_as_message_html();
+    model.clear_text_color().unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font><strong><font data-mx-color=\"#00ff00\">b</font>cd<font data-mx-color=\"#00ff00\">e</font></strong><font data-mx-color=\"#ff0000\">f</font>"
+    );
+    assert!(model.selected_text_colors().is_empty());
+    model.undo();
+    assert_eq!(model.get_content_as_message_html(), before);
+    model.redo();
+    assert!(model.selected_text_colors().is_empty());
+}
+
+#[test]
+fn clear_text_color_across_colors_and_uncolored_text() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a{b</font>c<font data-mx-color=\"#0000ff\">de}|f</font>");
+    model.clear_text_color().unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font>bcde<font data-mx-color=\"#0000ff\">f</font>"
+    );
+}
+
+#[test]
+fn clear_text_color_clears_legacy_colored_links_and_inline_code() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\"><a href=\"https://example.org\">{link</a><code>code}|</code></font>");
+    model.clear_text_color().unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<a href=\"https://example.org\">link</a><code>code</code>"
+    );
+}
+
+#[test]
+fn clear_text_color_handles_reversed_selection_and_mentions() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">😀<a data-mention-type=\"user\" href=\"https://matrix.to/#/@alice:matrix.org\" contenteditable=\"false\">Alice</a>z</font>|");
+    model.select(Location::from(3), Location::from(2));
+    model.clear_text_color().unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">😀</font><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a><font data-mx-color=\"#ff0000\">z</font>"
+    );
+}
+
+#[test]
+fn clear_text_color_across_paragraphs_preserves_text_and_selection() {
+    let mut model =
+        cm("<font data-mx-color=\"#ff0000\"><p>a{b</p><p>c}|d</p></font>");
+    let before = model.get_content_as_plain_text();
+    let selection = model.get_selection();
+    model.clear_text_color().unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font>b<br />c<font data-mx-color=\"#ff0000\">d</font>"
+    );
+    assert_eq!(model.get_content_as_plain_text(), before);
+    assert_eq!(model.get_selection(), selection);
+    model.state.dom.assert_invariants();
+}
+
+#[test]
+fn clear_text_color_preserves_structure_next_to_inline_content() {
+    let mut model =
+        cm("<font data-mx-color=\"#ff0000\"><p>a{b}|c</p></font>tail");
+    let before = model.get_content_as_plain_text();
+    assert_eq!(
+        model.clear_text_color().unwrap(),
+        crate::ComposerUpdate::keep()
+    );
+    assert_eq!(model.get_content_as_plain_text(), before);
+    assert_eq!(model.selected_text_colors(), vec!["#ff0000".to_owned()]);
+    assert!(model.action_is_disabled(crate::ComposerAction::Undo));
+    model.state.dom.assert_invariants();
+}
+
+#[test]
+fn clear_text_color_skips_unsafe_structure_and_clears_other_colors() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\"><p>{ab</p></font><font data-mx-color=\"#0000ff\">cd}|</font>");
+    let before = model.get_content_as_plain_text();
+    model.clear_text_color().unwrap();
+    assert_eq!(model.get_content_as_plain_text(), before);
+    assert_eq!(model.selected_text_colors(), vec!["#ff0000".to_owned()]);
+    model.state.dom.assert_invariants();
+}
+
+#[test]
+fn clear_text_color_rejects_empty_selection_and_skips_uncolored_selection() {
+    let mut model = cm("hello|");
+    assert!(matches!(
+        model.clear_text_color(),
+        Err(crate::TextColorError::EmptySelection)
+    ));
+    model.select(Location::from(0), Location::from(5));
+    let before = tx(&model);
+    assert_eq!(
+        model.clear_text_color().unwrap(),
+        crate::ComposerUpdate::keep()
+    );
+    assert_eq!(tx(&model), before);
+    assert!(model.action_is_disabled(crate::ComposerAction::Undo));
+}
+
+#[test]
 fn text_color_rejects_selection_only_in_link_or_code_block() {
     for input in [
         "<a href=\"https://example.org\">h{ell}|o</a>",

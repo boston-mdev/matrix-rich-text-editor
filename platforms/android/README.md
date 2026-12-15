@@ -20,9 +20,17 @@ Select a non-empty range, then set a `#RRGGBB` color:
 editorEditText.setTextColor("#ff0000")
 // Or, from a coroutine when using Compose:
 richTextEditorState.setTextColor("#ff0000")
+// Remove colors from the selected range where possible:
+richTextEditorState.clearTextColor()
 ```
 
-Both methods return whether the color was applied and throw `TextColorException`
+`clearTextColor()` also exists on `EditorEditText`. It returns `false` if no
+colors could be removed, and throws `TextColorException` for an empty
+selection. Unusual nested block structures that cannot be changed safely are
+left unchanged; other selected colors are still removed. Undo restores the
+previous colors.
+
+Both `setTextColor()` methods return whether the color was applied and throw `TextColorException`
 for invalid colors, empty selections, selections containing inline code, or
 selections consisting entirely of links or code blocks. Links and code blocks
 are skipped in mixed selections; mentions can still be colored.
