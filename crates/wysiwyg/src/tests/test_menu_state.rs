@@ -81,11 +81,11 @@ fn text_color_menu_state_follows_selection() {
 
 #[test]
 fn text_color_state_intersects_colored_leaves_regardless_of_color() {
-    let model = cm("<font data-mx-color=\"#ff0000\">{a</font><strong><font data-mx-color=\"#0000ff\">b}|</font></strong>c");
+    let model = cm("<span data-mx-color=\"#ff0000\">{a</span><strong><span data-mx-color=\"#0000ff\">b}|</span></strong>c");
     assert!(model.action_is_reversed(ComposerAction::Color));
     assert!(model.action_is_enabled(ComposerAction::Bold));
 
-    let model = cm("<font data-mx-color=\"#ff0000\">{a</font>b}|");
+    let model = cm("<span data-mx-color=\"#ff0000\">{a</span>b}|");
     assert!(model.action_is_enabled(ComposerAction::Color));
 }
 

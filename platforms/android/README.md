@@ -24,6 +24,9 @@ richTextEditorState.setTextColor("#ff0000")
 richTextEditorState.clearTextColor()
 ```
 
+Text colors are serialized as `<span data-mx-color="#rrggbb">`; existing
+`<font data-mx-color="...">` content remains readable.
+
 `clearTextColor()` also exists on `EditorEditText`. It returns `false` if no
 colors could be removed, and throws `TextColorException` for an empty
 selection. Unusual nested block structures that cannot be changed safely are

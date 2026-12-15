@@ -86,7 +86,7 @@ internal class HtmlToSpansParser(
             "i", "em" -> parseInlineFormatting(element, InlineFormat.Italic)
             "u" -> parseInlineFormatting(element, InlineFormat.Underline)
             "del", "s", "strike" -> parseInlineFormatting(element, InlineFormat.StrikeThrough)
-            "font" -> parseFont(element)
+            "font", "span" -> parseTextColor(element)
             // Note we're using a different method for inline code
             "code" -> parseInlineCode(element)
             "ul", "ol" -> parseList(element)
@@ -146,7 +146,7 @@ internal class HtmlToSpansParser(
         }
     }
 
-    private fun SpannableStringBuilder.parseFont(element: Element) {
+    private fun SpannableStringBuilder.parseTextColor(element: Element) {
         val start = length
         parseChildren(element)
         val end = length

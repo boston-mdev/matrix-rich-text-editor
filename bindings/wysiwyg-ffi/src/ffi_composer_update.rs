@@ -53,7 +53,7 @@ mod test {
     fn selected_text_colors_are_available_from_ffi_model() {
         let model = Arc::new(ComposerModel::new());
         model.set_content_from_html(
-            "<font data-mx-color=\"#ff0000\">a</font><font data-mx-color=\"#0000ff\">b</font>".into(),
+            "<span data-mx-color=\"#ff0000\">a</span><span data-mx-color=\"#0000ff\">b</span>".into(),
         ).unwrap();
         model.select(0, 2);
         assert_eq!(model.selected_text_colors(), vec!["#ff0000", "#0000ff"]);
@@ -66,7 +66,7 @@ mod test {
         let model = Arc::new(ComposerModel::new());
         model
             .set_content_from_html(
-                "<font data-mx-color=\"#ff0000\">abc</font>".into(),
+                "<span data-mx-color=\"#ff0000\">abc</span>".into(),
             )
             .unwrap();
         model.select(1, 2);
@@ -74,7 +74,7 @@ mod test {
         assert!(model.selected_text_colors().is_empty());
         assert_eq!(
             model.get_content_as_message_html(),
-            "<font data-mx-color=\"#ff0000\">a</font>b<font data-mx-color=\"#ff0000\">c</font>"
+            "<span data-mx-color=\"#ff0000\">a</span>b<span data-mx-color=\"#ff0000\">c</span>"
         );
         model.select(0, 0);
         assert!(matches!(

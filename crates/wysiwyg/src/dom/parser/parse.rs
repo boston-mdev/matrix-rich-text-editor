@@ -284,7 +284,13 @@ mod sys {
                             self.current_path.remove(cur_path_idx);
                         }
                     }
-                    "font" => {
+                    "font" | "span"
+                        if child.get_attr("data-mx-color").is_some_and(
+                            |color| {
+                                crate::format_type::valid_text_color(&color)
+                            },
+                        ) =>
+                    {
                         if let Some(color) =
                             child.get_attr("data-mx-color").filter(|color| {
                                 crate::format_type::valid_text_color(color)
@@ -308,6 +314,10 @@ mod sys {
                             invalid_node_error =
                                 Some(Error::UnknownNode(tag.to_string()));
                         }
+                    }
+                    "font" => {
+                        invalid_node_error =
+                            Some(Error::UnknownNode(tag.to_string()));
                     }
                     "span" => 'span: {
                         if html_source == HtmlSource::Matrix {
@@ -1994,28 +2004,20 @@ mod js {
                                 }
                                 "U" => Some(InlineFormatType::Underline),
                                 "CODE" => Some(InlineFormatType::InlineCode),
-                                "FONT" => {
+                                "FONT" | "SPAN" => {
                                     let color = node
                                         .unchecked_ref::<Element>()
-                                        .get_attribute("data-mx-color");
-                                    match color {
-                                        Some(color)
-                                            if crate::format_type::valid_text_color(&color) =>
-                                        {
-                                            Some(InlineFormatType::TextColor(
-                                                color.to_ascii_lowercase(),
-                                            ))
-                                        }
-                                        _ => {
-                                            invalid_node_error = Some(
-                                                Error::UnknownNode(node_name.to_owned()),
-                                            );
-                                            None
-                                        }
-                                    }
-                                }
-                                "SPAN" => {
-                                    if html_source == HtmlSource::Matrix {
+                                        .get_attribute("data-mx-color")
+                                        .filter(|color| {
+                                            crate::format_type::valid_text_color(color)
+                                        });
+                                    if let Some(color) = color {
+                                        Some(InlineFormatType::TextColor(
+                                            color.to_ascii_lowercase(),
+                                        ))
+                                    } else if node_name == "FONT"
+                                        || html_source == HtmlSource::Matrix
+                                    {
                                         invalid_node_error =
                                             Some(Error::UnknownNode(
                                                 node_name.to_owned(),

@@ -150,20 +150,20 @@ mod test {
 
     #[test]
     fn selected_colors_are_distinct_effective_colors_in_document_order() {
-        let model = cm("<font data-mx-color=\"#ff0000\">{a<font data-mx-color=\"#00ff00\">b</font>c</font>d<font data-mx-color=\"#0000ff\">e}|</font>");
+        let model = cm("<span data-mx-color=\"#ff0000\">{a<span data-mx-color=\"#00ff00\">b</span>c</span>d<span data-mx-color=\"#0000ff\">e}|</span>");
         assert_eq!(
             model.selected_text_colors(),
             vec!["#ff0000", "#00ff00", "#0000ff"]
         );
 
-        let model = cm("<font data-mx-color=\"#ff0000\"><font data-mx-color=\"#00ff00\">{text}|</font></font>");
+        let model = cm("<span data-mx-color=\"#ff0000\"><span data-mx-color=\"#00ff00\">{text}|</span></span>");
         assert_eq!(model.selected_text_colors(), vec!["#00ff00"]);
         assert!(cm("{plain}|").selected_text_colors().is_empty());
     }
 
     #[test]
     fn selected_colors_follow_cursor_and_reversed_selection() {
-        let mut model = cm("<font data-mx-color=\"#ff0000\">a</font><font data-mx-color=\"#0000ff\">b</font>c|");
+        let mut model = cm("<span data-mx-color=\"#ff0000\">a</span><span data-mx-color=\"#0000ff\">b</span>c|");
         model.select(Location::from(1), Location::from(1));
         assert_eq!(model.selected_text_colors(), vec!["#ff0000"]);
         model.select(Location::from(2), Location::from(2));

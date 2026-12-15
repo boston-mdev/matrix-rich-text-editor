@@ -90,7 +90,7 @@ class RichTextEditorActionsTest {
         assertNotNull(error)
         assertTrue(state.setTextColor("#ff0000"))
         composeTestRule.awaitIdle()
-        assertEquals("h<font data-mx-color=\"#ff0000\">ell</font>o", state.messageHtml)
+        assertEquals("h<span data-mx-color=\"#ff0000\">ell</span>o", state.messageHtml)
         assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
         assertEquals(listOf("#ff0000"), state.selectedTextColors)
 
@@ -122,7 +122,7 @@ class RichTextEditorActionsTest {
         assertTrue(state.setTextColor("#ff0000"))
         composeTestRule.awaitIdle()
         assertEquals(
-            "<font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">link</a><font data-mx-color=\"#ff0000\">b</font>",
+            "<span data-mx-color=\"#ff0000\">a</span><a href=\"https://example.org\">link</a><span data-mx-color=\"#ff0000\">b</span>",
             state.messageHtml
         )
     }
@@ -131,7 +131,7 @@ class RichTextEditorActionsTest {
     fun testSetLinkClearsTextColor() = runTest {
         val state = StateFactory.createState()
         composeTestRule.showContent(state)
-        state.setHtml("<font data-mx-color=\"#ff0000\">hello</font>")
+        state.setHtml("<span data-mx-color=\"#ff0000\">hello</span>")
         composeTestRule.awaitIdle()
         state.setSelection(1, 4)
         composeTestRule.awaitIdle()
@@ -139,7 +139,7 @@ class RichTextEditorActionsTest {
         state.setLink("https://example.org")
         composeTestRule.awaitIdle()
         assertEquals(
-            "<font data-mx-color=\"#ff0000\">h</font><a href=\"https://example.org\">ell</a><font data-mx-color=\"#ff0000\">o</font>",
+            "<span data-mx-color=\"#ff0000\">h</span><a href=\"https://example.org\">ell</a><span data-mx-color=\"#ff0000\">o</span>",
             state.messageHtml
         )
         assertEquals(ActionState.DISABLED, state.actions[ComposerAction.COLOR])
@@ -151,9 +151,9 @@ class RichTextEditorActionsTest {
         val state = StateFactory.createState()
         composeTestRule.showContent(state)
         state.setHtml(
-            "<font data-mx-color=\"#ff0000\">a</font>" +
-                "<font data-mx-color=\"#0000ff\">b</font>" +
-                "<font data-mx-color=\"#ff0000\">c</font>d"
+            "<span data-mx-color=\"#ff0000\">a</span>" +
+                "<span data-mx-color=\"#0000ff\">b</span>" +
+                "<span data-mx-color=\"#ff0000\">c</span>d"
         )
         composeTestRule.awaitIdle()
 
@@ -180,7 +180,7 @@ class RichTextEditorActionsTest {
     fun testClearTextColor() = runTest {
         val state = StateFactory.createState()
         composeTestRule.showContent(state)
-        state.setHtml("<font data-mx-color=\"#ff0000\">ab</font><font data-mx-color=\"#0000ff\">cd</font>")
+        state.setHtml("<span data-mx-color=\"#ff0000\">ab</span><span data-mx-color=\"#0000ff\">cd</span>")
         composeTestRule.awaitIdle()
         state.setSelection(1, 3)
         composeTestRule.awaitIdle()
@@ -189,7 +189,7 @@ class RichTextEditorActionsTest {
         assertTrue(state.clearTextColor())
         composeTestRule.awaitIdle()
         assertEquals(
-            "<font data-mx-color=\"#ff0000\">a</font>bc<font data-mx-color=\"#0000ff\">d</font>",
+            "<span data-mx-color=\"#ff0000\">a</span>bc<span data-mx-color=\"#0000ff\">d</span>",
             state.messageHtml
         )
         assertEquals(emptyList<String>(), state.selectedTextColors)

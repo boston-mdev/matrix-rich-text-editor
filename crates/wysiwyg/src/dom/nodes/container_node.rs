@@ -622,14 +622,14 @@ where
                         S::from(format!("color: {color}").as_str()),
                     ));
                 }
-                self.fmt_tag_open(&S::from("font"), formatter, &Some(attrs));
+                self.fmt_tag_open(&S::from("span"), formatter, &Some(attrs));
                 self.fmt_children_html(
                     formatter,
                     selection_writer,
                     state,
                     as_message,
                 );
-                self.fmt_tag_close(&S::from("font"), formatter);
+                self.fmt_tag_close(&S::from("span"), formatter);
             }
             ContainerNodeKind::Paragraph => self.fmt_paragraph_html(
                 formatter,
@@ -972,13 +972,13 @@ where
             }
 
             Formatting(TextColor(color)) => {
-                buffer.push("<font data-mx-color=\"");
+                buffer.push("<span data-mx-color=\"");
                 buffer.push(
                     html_escape::encode_double_quoted_attribute(color).as_ref(),
                 );
                 buffer.push("\">");
                 fmt_children(self, buffer, &options, as_message)?;
-                buffer.push("</font>");
+                buffer.push("</span>");
             }
 
             Link(url) => {

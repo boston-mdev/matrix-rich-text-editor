@@ -24,7 +24,7 @@ impl InlineFormatType {
             InlineFormatType::StrikeThrough => "del",
             InlineFormatType::Underline => "u",
             InlineFormatType::InlineCode => "code",
-            InlineFormatType::TextColor(_) => "font",
+            InlineFormatType::TextColor(_) => "span",
         }
     }
 

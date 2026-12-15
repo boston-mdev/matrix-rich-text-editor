@@ -30,20 +30,20 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class HtmlToSpansParserTest {
     @Test
-    fun fontColorSurvivesSanitizationWithoutAllowingOtherAttributes() {
+    fun spanColorSurvivesSanitizationWithoutAllowingOtherAttributes() {
         val dom = HtmlToDomParser.document(
-            """<font data-mx-color="#ff0000" style="color: red" onclick="alert(1)">text</font>""",
+            """<span data-mx-color="#ff0000" style="color: red" onclick="alert(1)">text</span>""",
         )
-        val font = dom.selectFirst("font")!!
-        assertThat(font.attr("data-mx-color"), equalTo("#ff0000"))
-        assertThat(font.hasAttr("style"), equalTo(false))
-        assertThat(font.hasAttr("onclick"), equalTo(false))
+        val span = dom.selectFirst("span")!!
+        assertThat(span.attr("data-mx-color"), equalTo("#ff0000"))
+        assertThat(span.hasAttr("style"), equalTo(false))
+        assertThat(span.hasAttr("onclick"), equalTo(false))
     }
 
     @Test
     fun textColorRendersNestedColorsWithoutLosingText() {
         val spanned = convertHtml(
-            """<font data-mx-color="#ff0000">a<font data-mx-color="#0000ff"><b>bc</b></font>d</font>""",
+            """<span data-mx-color="#ff0000">a<span data-mx-color="#0000ff"><b>bc</b></span>d</span>""",
         )
         assertThat(spanned.toString(), equalTo("abcd"))
         assertThat((0 until spanned.length).map { spanned.foregroundColorAt(it) },
@@ -53,8 +53,8 @@ class HtmlToSpansParserTest {
     @Test
     fun textColorOverridesLinkColorInEitherNestingOrder() {
         val spanned = convertHtml(
-            """<font data-mx-color="#ff0000"><a href="https://example.org">a</a></font>""" +
-                """<a href="https://example.org"><font data-mx-color="#0000ff">b</font></a>""",
+            """<span data-mx-color="#ff0000"><a href="https://example.org">a</a></span>""" +
+                """<a href="https://example.org"><span data-mx-color="#0000ff">b</span></a>""",
         )
         assertThat(spanned.toString(), equalTo("ab"))
         assertThat((0 until spanned.length).map { spanned.foregroundColorAt(it) },
@@ -62,10 +62,22 @@ class HtmlToSpansParserTest {
     }
 
     @Test
-    fun invalidFontColorStillPreservesItsText() {
-        val spanned = convertHtml("""<font data-mx-color="invalid">kept</font>""")
+    fun invalidSpanColorStillPreservesItsText() {
+        val spanned = convertHtml("""<span data-mx-color="invalid">kept</span>""")
         assertThat(spanned.toString(), equalTo("kept"))
         assertThat(spanned.getSpans(0, spanned.length, ForegroundColorSpan::class.java).size, equalTo(0))
+    }
+
+    @Test
+    fun legacyFontColorStillRenders() {
+        val spanned = convertHtml("""<font data-mx-color="#ff0000">text</font>""")
+        assertThat(spanned.toString(), equalTo("text"))
+        assertThat(spanned.foregroundColorAt(0), equalTo(Color.RED))
+    }
+
+    @Test
+    fun uncoloredSpanPreservesItsText() {
+        assertThat(convertHtml("<span>text</span>").toString(), equalTo("text"))
     }
 
     private fun Spanned.foregroundColorAt(index: Int): Int {

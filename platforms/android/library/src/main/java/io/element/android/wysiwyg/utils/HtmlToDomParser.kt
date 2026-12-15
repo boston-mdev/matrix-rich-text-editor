@@ -16,9 +16,10 @@ object HtmlToDomParser {
         .addTags(
             "a", "b", "strong", "i", "em", "u", "del", "s", "strike", "code", "ul", "ol", "li",
             "pre", "blockquote", "p", "br", "div", "h1", "h2", "h3", "h4", "h5", "h6", "details",
-            "summary", "font",
+            "summary", "font", "span",
         )
         .addAttributes("a", "href", "data-mention-type", "contenteditable")
         .addAttributes("font", "data-mx-color")
+        .addAttributes("span", "data-mx-color")
         .addAttributes("ol", "start")
 }
