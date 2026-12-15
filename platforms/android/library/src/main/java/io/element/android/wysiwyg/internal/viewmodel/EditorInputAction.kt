@@ -66,6 +66,8 @@ internal sealed interface EditorInputAction {
      */
     data class ApplyInlineFormat(val format: InlineFormat): EditorInputAction
 
+    data class SetTextColor(val color: String): EditorInputAction
+
     object CodeBlock: EditorInputAction
 
     object Quote: EditorInputAction

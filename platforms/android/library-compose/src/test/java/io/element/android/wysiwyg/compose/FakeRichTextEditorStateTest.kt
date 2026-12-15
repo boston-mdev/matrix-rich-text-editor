@@ -15,6 +15,9 @@ import app.cash.molecule.moleculeFlow
 import app.cash.turbine.test
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -23,6 +26,18 @@ import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 
 class FakeRichTextEditorStateTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `releasing an editor fails pending text color requests`() = runTest {
+        val state = RichTextEditorState().apply { isReadyToProcessActions = true }
+        val pending = async { runCatching { state.setTextColor("#ff0000") } }
+        runCurrent()
+
+        state.onRelease()
+
+        assertThat(pending.await().exceptionOrNull() is IllegalStateException, equalTo(true))
+    }
+
     @Test
     fun `toggleInlineFormat(bold) updates the state`() = runTest {
         moleculeFlow(RecompositionMode.Immediate) {

@@ -18,6 +18,7 @@ import io.element.android.wysiwyg.mocks.MockComposerUpdateFactory
 import io.element.android.wysiwyg.mocks.MockTextUpdateFactory
 import io.element.android.wysiwyg.utils.BasicHtmlConverter
 import io.element.android.wysiwyg.utils.RustErrorCollector
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.hamcrest.MatcherAssert.assertThat
@@ -31,6 +32,7 @@ import uniffi.wysiwyg_composer.MenuAction
 import uniffi.wysiwyg_composer.MenuState
 import uniffi.wysiwyg_composer.PatternKey
 import uniffi.wysiwyg_composer.SuggestionPattern
+import uniffi.wysiwyg_composer.TextColorException
 import uniffi.wysiwyg_composer.LinkAction as ComposerLinkAction
 
 internal class EditorViewModelTest {
@@ -163,6 +165,29 @@ internal class EditorViewModelTest {
             actionsStatesCallback(actionStates)
         }
         assertThat(result, equalTo(replaceTextResult))
+    }
+
+    @Test
+    fun `when setting text color it calls the composer and returns its update`() {
+        composer.givenTextColorResult(composerStateUpdate)
+
+        val result = viewModel.processInput(EditorInputAction.SetTextColor("#ff0000"))
+
+        verify {
+            composer.instance.setTextColor("#ff0000")
+            actionsStatesCallback(actionStates)
+        }
+        assertThat(result, equalTo(replaceTextResult))
+    }
+
+    @Test
+    fun `text color validation errors are returned to the caller`() {
+        val error = mockk<TextColorException>()
+        every { composer.instance.setTextColor("#bad") } throws error
+
+        val result = runCatching { viewModel.processInput(EditorInputAction.SetTextColor("#bad")) }
+
+        assertThat(result.exceptionOrNull(), equalTo(error))
     }
 
 

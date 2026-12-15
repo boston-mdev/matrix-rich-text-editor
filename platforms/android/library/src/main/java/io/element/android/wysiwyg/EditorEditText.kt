@@ -54,6 +54,7 @@ import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 import uniffi.wysiwyg_composer.MentionsState
 import uniffi.wysiwyg_composer.MenuAction
+import uniffi.wysiwyg_composer.TextColorException
 import uniffi.wysiwyg_composer.newComposerModel
 
 /**
@@ -405,6 +406,22 @@ class EditorEditText : AppCompatEditText {
         val result = processInputAsTextResult(EditorInputAction.ApplyInlineFormat(inlineFormat))
             ?: return false
 
+        setTextFromComposerUpdate(result.text)
+        setSelectionFromComposerUpdate(result.selection.first, result.selection.last)
+        return true
+    }
+
+    /**
+     * Set the color of the selected text.
+     *
+     * @param color An RGB color in `#RRGGBB` format.
+     * @return Whether the editor applied the color.
+     * @throws TextColorException If the color is invalid, the selection is empty,
+     * or the selection includes inline code.
+     */
+    @Throws(TextColorException::class)
+    fun setTextColor(color: String): Boolean {
+        val result = processInputAsTextResult(EditorInputAction.SetTextColor(color)) ?: return false
         setTextFromComposerUpdate(result.text)
         setSelectionFromComposerUpdate(result.selection.first, result.selection.last)
         return true

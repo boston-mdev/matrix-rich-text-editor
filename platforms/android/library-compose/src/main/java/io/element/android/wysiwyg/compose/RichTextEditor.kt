@@ -198,6 +198,16 @@ private fun RealEditor(
                             .collect {
                                 when (it) {
                                     is ViewAction.ToggleInlineFormat -> toggleInlineFormat(it.inlineFormat)
+                                    is ViewAction.SetTextColor -> {
+                                        if (it.result.isActive) {
+                                            try {
+                                                it.result.complete(setTextColor(it.color))
+                                            } catch (error: Exception) {
+                                                it.result.completeExceptionally(error)
+                                                if (error !is uniffi.wysiwyg_composer.TextColorException) throw error
+                                            }
+                                        }
+                                    }
                                     is ViewAction.ToggleList -> toggleList(it.ordered)
                                     is ViewAction.ToggleCodeBlock -> toggleCodeBlock()
                                     is ViewAction.ToggleQuote -> toggleQuote()

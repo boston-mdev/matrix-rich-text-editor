@@ -32,6 +32,7 @@ import uniffi.wysiwyg_composer.MentionsState
 import uniffi.wysiwyg_composer.MenuAction
 import uniffi.wysiwyg_composer.MenuState
 import uniffi.wysiwyg_composer.TextUpdate
+import uniffi.wysiwyg_composer.TextColorException
 
 internal class EditorViewModel(
     private val provideComposer: () -> ComposerModelInterface?,
@@ -108,6 +109,8 @@ internal class EditorViewModel(
                     InlineFormat.InlineCode -> composer?.inlineCode()
                 }
 
+                is EditorInputAction.SetTextColor -> composer?.setTextColor(action.color)
+
                 is EditorInputAction.DeleteIn -> composer?.deleteIn(
                     action.start.toUInt(),
                     action.end.toUInt()
@@ -141,7 +144,10 @@ internal class EditorViewModel(
                 is EditorInputAction.InsertAtRoomMentionAtSuggestion -> insertAtRoomMentionAtSuggestion()
                 is EditorInputAction.UpdateSelection -> composer?.select(action.start, action.end)
             }
-        }.onFailure(::onComposerFailure)
+        }.onFailure { error ->
+            if (action is EditorInputAction.SetTextColor && error is TextColorException) throw error
+            onComposerFailure(error)
+        }
             .getOrNull()
 
         composer?.log()

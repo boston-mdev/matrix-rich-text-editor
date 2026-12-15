@@ -60,6 +60,10 @@ class MockComposer {
         update: ComposerUpdate = MockComposerUpdateFactory.create(),
     ) = every { instance.italic() } returns update
 
+    fun givenTextColorResult(
+        update: ComposerUpdate = MockComposerUpdateFactory.create(),
+    ) = every { instance.setTextColor(any()) } returns update
+
     fun givenUnderlineResult(
         update: ComposerUpdate = MockComposerUpdateFactory.create(),
     ) = every { instance.underline() } returns update

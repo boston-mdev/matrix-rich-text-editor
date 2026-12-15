@@ -12,6 +12,22 @@ implementation("io.element.android:wysiwyg:$version")
 implementation("io.element.android:wysiwyg-compose:$version")
 ```
 
+### Text color
+
+Select a non-empty range, then set a `#RRGGBB` color:
+
+```kotlin
+editorEditText.setTextColor("#ff0000")
+// Or, from a coroutine when using Compose:
+richTextEditorState.setTextColor("#ff0000")
+```
+
+Both methods return whether the color was applied and throw `TextColorException`
+for invalid colors, empty selections, or selections containing inline code.
+The Compose method waits for the editor to process the action.
+Regenerate the Android UniFFI bindings after changing the Rust FFI with
+`:library:generateDebugKotlinBindings` and `:library:generateReleaseKotlinBindings`.
+
 ## Examples
 
 There are two example apps that show how to build an app using this library:

@@ -8,10 +8,12 @@
 
 package io.element.android.wysiwyg.utils
 
+import android.graphics.Color
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
@@ -84,6 +86,7 @@ internal class HtmlToSpansParser(
             "i", "em" -> parseInlineFormatting(element, InlineFormat.Italic)
             "u" -> parseInlineFormatting(element, InlineFormat.Underline)
             "del", "s", "strike" -> parseInlineFormatting(element, InlineFormat.StrikeThrough)
+            "font" -> parseFont(element)
             // Note we're using a different method for inline code
             "code" -> parseInlineCode(element)
             "ul", "ol" -> parseList(element)
@@ -139,6 +142,32 @@ internal class HtmlToSpansParser(
         }
         inSpans(span) {
             parseChildren(element)
+        }
+    }
+
+    private fun SpannableStringBuilder.parseFont(element: Element) {
+        val start = length
+        parseChildren(element)
+        val end = length
+        val color = element.attr("data-mx-color")
+        if (!TEXT_COLOR_PATTERN.matches(color)) {
+            if (element.hasAttr("data-mx-color")) Timber.w("Invalid text color: %s", color)
+            return
+        }
+
+        val parsedColor = Color.parseColor(color)
+        val innerSpans = getSpans(start, end, ForegroundColorSpan::class.java)
+            .sortedBy { getSpanStart(it) }
+        var position = start
+        for (span in innerSpans) {
+            val spanStart = getSpanStart(span).coerceIn(start, end)
+            if (position < spanStart) {
+                setSpan(ForegroundColorSpan(parsedColor), position, spanStart, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            }
+            position = maxOf(position, getSpanEnd(span).coerceIn(start, end))
+        }
+        if (position < end) {
+            setSpan(ForegroundColorSpan(parsedColor), position, end, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -300,18 +329,20 @@ internal class HtmlToSpansParser(
             }
             TextDisplay.Plain -> LinkSpan(url)
         }
-        inSpans(span) {
-            parseChildren(element)
+        parseChildren(element)
 
-            // If the link is a mention, tag all but the first character of the anchor text with
-            // ExtraCharacterSpans. These characters will then be taken into account when translating
-            // between editor and composer model indices (see [EditorIndexMapper]).
-            if (isMention && this.length > 1) {
-                setSpan(
-                    ExtraCharacterSpan(), start + 1, this.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
+        // If the link is a mention, tag all but the first character of the anchor text with
+        // ExtraCharacterSpans. These characters will then be taken into account when translating
+        // between editor and composer model indices (see [EditorIndexMapper]).
+        if (isMention && this.length > 1) {
+            setSpan(
+                ExtraCharacterSpan(), start + 1, this.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
         }
+        val priority = if (getSpans(start, length, ForegroundColorSpan::class.java).isNotEmpty()) {
+            1 shl Spanned.SPAN_PRIORITY_SHIFT
+        } else 0
+        setSpan(span, start, length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE or priority)
     }
 
     // endregion
@@ -445,6 +476,7 @@ internal class HtmlToSpansParser(
     }
 
     companion object FormattingSpans {
+        private val TEXT_COLOR_PATTERN = Regex("#[0-9a-fA-F]{6}")
         /**
          * This list keeps track of the spans used by the editor.
          *
@@ -461,6 +493,7 @@ internal class HtmlToSpansParser(
             StyleSpan::class.java,
             UnderlineSpan::class.java,
             StrikethroughSpan::class.java,
+            ForegroundColorSpan::class.java,
             InlineCodeSpan::class.java,
 
             // Links

@@ -11,11 +11,13 @@ package io.element.android.wysiwyg
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.text.Editable
 import android.text.Spannable
 import android.text.style.BulletSpan
+import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
 import android.text.style.StyleSpan
 import android.view.KeyEvent
@@ -173,6 +175,27 @@ class EditorEditTextInputTests {
         onView(withId(R.id.rich_text_edit_text))
             .perform(replaceText(ipsum))
             .check(matches(withText(ipsum)))
+    }
+
+    @Test
+    fun testSetTextColor() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(replaceText("hello"))
+            .perform(AnyViewAction { view ->
+                val editor = view as EditorEditText
+                editor.setSelection(1, 4)
+                Assert.assertTrue(editor.setTextColor("#ff0000"))
+                val cursor = editor.selectionEnd
+                editor.setSelection(cursor, cursor)
+                Assert.assertEquals(
+                    "h<font data-mx-color=\"#ff0000\">ell</font>o",
+                    editor.getContentAsMessageHtml(),
+                )
+                val span = editor.editableText.getSpans(1, 4, ForegroundColorSpan::class.java).single()
+                Assert.assertEquals(Color.RED, span.foregroundColor)
+                Assert.assertEquals(1, editor.editableText.getSpanStart(span))
+                Assert.assertEquals(4, editor.editableText.getSpanEnd(span))
+            })
     }
 
     @Test

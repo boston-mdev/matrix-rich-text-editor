@@ -8,7 +8,11 @@
 
 package io.element.android.wysiwyg.utils
 
+import android.graphics.Color
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.CharacterStyle
+import android.text.style.ForegroundColorSpan
 import io.element.android.wysiwyg.display.MentionDisplayHandler
 import io.element.android.wysiwyg.display.TextDisplay
 import io.element.android.wysiwyg.test.fakes.createFakeStyleConfig
@@ -25,6 +29,51 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class HtmlToSpansParserTest {
+    @Test
+    fun fontColorSurvivesSanitizationWithoutAllowingOtherAttributes() {
+        val dom = HtmlToDomParser.document(
+            """<font data-mx-color="#ff0000" style="color: red" onclick="alert(1)">text</font>""",
+        )
+        val font = dom.selectFirst("font")!!
+        assertThat(font.attr("data-mx-color"), equalTo("#ff0000"))
+        assertThat(font.hasAttr("style"), equalTo(false))
+        assertThat(font.hasAttr("onclick"), equalTo(false))
+    }
+
+    @Test
+    fun textColorRendersNestedColorsWithoutLosingText() {
+        val spanned = convertHtml(
+            """<font data-mx-color="#ff0000">a<font data-mx-color="#0000ff"><b>bc</b></font>d</font>""",
+        )
+        assertThat(spanned.toString(), equalTo("abcd"))
+        assertThat((0 until spanned.length).map { spanned.foregroundColorAt(it) },
+            equalTo(listOf(Color.RED, Color.BLUE, Color.BLUE, Color.RED)))
+    }
+
+    @Test
+    fun textColorOverridesLinkColorInEitherNestingOrder() {
+        val spanned = convertHtml(
+            """<font data-mx-color="#ff0000"><a href="https://example.org">a</a></font>""" +
+                """<a href="https://example.org"><font data-mx-color="#0000ff">b</font></a>""",
+        )
+        assertThat(spanned.toString(), equalTo("ab"))
+        assertThat((0 until spanned.length).map { spanned.foregroundColorAt(it) },
+            equalTo(listOf(Color.RED, Color.BLUE)))
+    }
+
+    @Test
+    fun invalidFontColorStillPreservesItsText() {
+        val spanned = convertHtml("""<font data-mx-color="invalid">kept</font>""")
+        assertThat(spanned.toString(), equalTo("kept"))
+        assertThat(spanned.getSpans(0, spanned.length, ForegroundColorSpan::class.java).size, equalTo(0))
+    }
+
+    private fun Spanned.foregroundColorAt(index: Int): Int {
+        val paint = TextPaint().apply { linkColor = Color.GREEN }
+        getSpans(index, index + 1, CharacterStyle::class.java).forEach { it.updateDrawState(paint) }
+        return paint.color
+    }
+
     @Test
     fun testStyles() {
         val html = "<b>bold</b>" +

@@ -22,6 +22,7 @@ import io.element.android.wysiwyg.compose.internal.FakeViewConnection
 import io.element.android.wysiwyg.compose.internal.ViewAction
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,6 +32,7 @@ import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 import uniffi.wysiwyg_composer.MentionsState
 import uniffi.wysiwyg_composer.MenuAction
+import uniffi.wysiwyg_composer.TextColorException
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -59,6 +61,7 @@ class RichTextEditorState(
 
     private val _viewActions = MutableSharedFlow<ViewAction>(extraBufferCapacity = 10)
     internal val viewActions: SharedFlow<ViewAction> = _viewActions
+    private val pendingTextColors = mutableSetOf<CompletableDeferred<Boolean>>()
 
     /**
      * Toggle inline formatting on the current selection.
@@ -67,6 +70,30 @@ class RichTextEditorState(
      */
     suspend fun toggleInlineFormat(inlineFormat: InlineFormat) {
         _viewActions.emit(ViewAction.ToggleInlineFormat(inlineFormat))
+    }
+
+    /**
+     * Set the color of the selected text using a `#RRGGBB` value.
+     *
+     * @return Whether the editor applied the color.
+     * @throws TextColorException If the color is invalid, the selection is empty,
+     * or the selection includes inline code.
+     * @throws IllegalStateException If the editor is released before processing the request.
+     */
+    suspend fun setTextColor(color: String): Boolean {
+        waitUntilReady()
+        val result = CompletableDeferred<Boolean>()
+        synchronized(pendingTextColors) {
+            check(isReadyToProcessActions) { "Editor is not ready to process text color" }
+            pendingTextColors.add(result)
+        }
+        try {
+            _viewActions.emit(ViewAction.SetTextColor(color, result))
+            return result.await()
+        } finally {
+            result.cancel()
+            synchronized(pendingTextColors) { pendingTextColors.remove(result) }
+        }
     }
 
     /**
@@ -277,7 +304,15 @@ class RichTextEditorState(
     var mentionsState: MentionsState? by mutableStateOf(null)
 
     fun onRelease() {
-        isReadyToProcessActions = false
+        val pending = synchronized(pendingTextColors) {
+            isReadyToProcessActions = false
+            val requests = pendingTextColors.toList()
+            pendingTextColors.clear()
+            requests
+        }
+        pending.forEach {
+            it.completeExceptionally(IllegalStateException("Editor was released before setting text color"))
+        }
     }
 
     private suspend fun waitUntilReady() {

@@ -18,11 +18,14 @@ import io.element.android.wysiwyg.utils.NBSP
 import io.element.android.wysiwyg.view.models.InlineFormat
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 import uniffi.wysiwyg_composer.MentionsState
+import uniffi.wysiwyg_composer.TextColorException
 
 class RichTextEditorActionsTest {
     @get:Rule
@@ -67,6 +70,27 @@ class RichTextEditorActionsTest {
             ),
             state.actions
         )
+    }
+
+    @Test
+    fun testSetTextColor() = runTest {
+        val state = StateFactory.createState()
+        composeTestRule.showContent(state)
+        state.setHtml("hello")
+        composeTestRule.awaitIdle()
+        state.setSelection(1, 4)
+        composeTestRule.awaitIdle()
+
+        val error = try {
+            state.setTextColor("invalid")
+            null
+        } catch (error: TextColorException) {
+            error
+        }
+        assertNotNull(error)
+        assertTrue(state.setTextColor("#ff0000"))
+        composeTestRule.awaitIdle()
+        assertEquals("h<font data-mx-color=\"#ff0000\">ell</font>o", state.messageHtml)
     }
 
     @Test

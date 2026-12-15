@@ -9,9 +9,11 @@
 package io.element.android.wysiwyg.compose.internal
 
 import io.element.android.wysiwyg.view.models.InlineFormat
+import kotlinx.coroutines.CompletableDeferred
 
 internal sealed class ViewAction {
     data class ToggleInlineFormat(val inlineFormat: InlineFormat): ViewAction()
+    data class SetTextColor(val color: String, val result: CompletableDeferred<Boolean>): ViewAction()
     data class ToggleList(val ordered: Boolean): ViewAction()
     data object ToggleCodeBlock: ViewAction()
     data object ToggleQuote: ViewAction()
