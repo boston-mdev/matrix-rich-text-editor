@@ -90,6 +90,23 @@ fn text_color_state_intersects_colored_leaves_regardless_of_color() {
 }
 
 #[test]
+fn text_color_state_excludes_link_and_code_block_selections() {
+    let model = cm("<a href=\"https://example.org\">h{ell}|o</a>");
+    assert!(model.action_is_disabled(ComposerAction::Color));
+    let model = cm("<a href=\"https://example.org\">he|llo</a>");
+    assert!(model.action_is_disabled(ComposerAction::Color));
+    let model = cm("<pre><code>h{ell}|o</code></pre>");
+    assert!(model.action_is_disabled(ComposerAction::Color));
+
+    let model = cm("a{b<a href=\"https://example.org\">link</a>c}|d");
+    assert!(model.action_is_enabled(ComposerAction::Color));
+    let model = cm("<p>{before</p><pre><code>code</code></pre><p>after}|</p>");
+    assert!(model.action_is_enabled(ComposerAction::Color));
+    let model = cm("{a}|<a href=\"https://example.org\">link</a>");
+    assert!(model.action_is_enabled(ComposerAction::Color));
+}
+
+#[test]
 fn updating_model_updates_disabled_actions() {
     let mut model = cm("|");
     assert!(model.action_is_enabled(ComposerAction::Bold));

@@ -99,6 +99,61 @@ fn text_color_rejects_inline_code() {
 }
 
 #[test]
+fn text_color_rejects_selection_only_in_link_or_code_block() {
+    for input in [
+        "<a href=\"https://example.org\">h{ell}|o</a>",
+        "<pre><code>h{ell}|o</code></pre>",
+    ] {
+        let mut model = cm(input);
+        let before = tx(&model);
+        assert!(matches!(
+            model.set_text_color("#ff0000"),
+            Err(crate::TextColorError::UnsupportedSelection)
+        ));
+        assert_eq!(tx(&model), before);
+        assert!(model.action_is_disabled(crate::ComposerAction::Undo));
+    }
+}
+
+#[test]
+fn text_color_skips_links_and_preserves_undo() {
+    let mut model =
+        cm("a{b<a href=\"https://example.org\"><strong>li</strong>nk</a>c}|d");
+    let before = model.get_content_as_message_html();
+    model.set_text_color("#ff0000").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "a<font data-mx-color=\"#ff0000\">b</font><a href=\"https://example.org\"><strong>li</strong>nk</a><font data-mx-color=\"#ff0000\">c</font>d"
+    );
+    model.undo();
+    assert_eq!(model.get_content_as_message_html(), before);
+}
+
+#[test]
+fn text_color_skips_code_blocks_in_mixed_selection() {
+    let mut model =
+        cm("<p>{before</p><pre><code>code</code></pre><p>after}|</p>");
+    model.set_text_color("#123456").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#123456\">before</font><pre><code>code</code></pre><font data-mx-color=\"#123456\">after</font>"
+    );
+}
+
+#[test]
+fn text_color_allows_mentions_in_mixed_link_selection() {
+    let mut model = cm(
+        "<a href=\"https://example.org\">link</a><a data-mention-type=\"user\" href=\"https://matrix.to/#/@alice:matrix.org\" contenteditable=\"false\">Alice</a>|",
+    );
+    model.select(Location::from(5), Location::from(0));
+    model.set_text_color("#123456").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<a href=\"https://example.org\">link</a><font data-mx-color=\"#123456\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></font>"
+    );
+}
+
+#[test]
 fn text_color_recolors_nested_colors_without_affecting_boundaries() {
     let mut model = cm("<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\">b{cd}|e</font>f</font>");
     model.set_text_color("#0000ff").unwrap();

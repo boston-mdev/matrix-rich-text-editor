@@ -6,6 +6,7 @@
 
 use crate::tests::testutils_composer_model::{cm, tx};
 use crate::tests::testutils_conversion::utf16;
+use crate::ComposerAction;
 
 #[test]
 fn set_link_to_empty_selection_at_end_of_alink() {
@@ -44,6 +45,122 @@ fn set_link_wraps_selection_in_link_tag() {
         model.state.dom.to_string(),
         "<a href=\"https://element.io\">hello</a> world"
     );
+}
+
+#[test]
+fn set_link_clears_color_only_on_selected_text() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">ab{cd}|ef</font>");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">ab</font><a href=\"https://example.org\">cd</a><font data-mx-color=\"#ff0000\">ef</font>"
+    );
+    assert!(model.action_is_disabled(ComposerAction::Color));
+    model.undo();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">abcdef</font>"
+    );
+    assert!(model.action_is_reversed(ComposerAction::Color));
+    model.redo();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">ab</font><a href=\"https://example.org\">cd</a><font data-mx-color=\"#ff0000\">ef</font>"
+    );
+}
+
+#[test]
+fn set_link_clears_nested_colors_and_keeps_other_formatting() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\"><strong>a{b<font data-mx-color=\"#00ff00\">cd</font>e}|f</strong></font>");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<strong><font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">bcde</a><font data-mx-color=\"#ff0000\">f</font></strong>"
+    );
+}
+
+#[test]
+fn updating_link_clears_its_inherited_and_nested_colors() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a<a href=\"https://old.example\"><font data-mx-color=\"#00ff00\">li|nk</font></a>b</font>");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">link</a><font data-mx-color=\"#ff0000\">b</font>"
+    );
+}
+
+#[test]
+fn set_link_with_text_clears_inherited_color() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">ab|cd</font>");
+    model.set_link_with_text(
+        utf16("https://example.org"),
+        utf16("link"),
+        vec![],
+    );
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">ab</font><a href=\"https://example.org\">link</a><font data-mx-color=\"#ff0000\">cd</font>"
+    );
+}
+
+#[test]
+fn set_link_preserves_overlapping_colors_outside_selection() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\">b{cd}|e</font>f</font>");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font><font data-mx-color=\"#00ff00\">b</font><a href=\"https://example.org\">cd</a><font data-mx-color=\"#00ff00\">e</font><font data-mx-color=\"#ff0000\">f</font>"
+    );
+}
+
+#[test]
+fn set_link_across_colored_paragraphs() {
+    let mut model = cm("<p><font data-mx-color=\"#ff0000\">a{b</font></p><p><font data-mx-color=\"#00ff00\">cd}|e</font></p>");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">cd</a><font data-mx-color=\"#00ff00\">e</font>"
+    );
+}
+
+#[test]
+fn set_link_removes_colors_from_children() {
+    let mut model = cm("{<font data-mx-color=\"#ff0000\">red</font><b>plain</b><font data-mx-color=\"#00ff00\">green</font>}|");
+    model.set_link(utf16("https://example.org"), vec![]);
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<a href=\"https://example.org\">red<b>plain</b>green</a>"
+    );
+}
+
+#[test]
+fn set_link_in_block_with_color_ancestor_preserves_structure() {
+    let mut model =
+        cm("<font data-mx-color=\"#ff0000\"><p>a{b}|c</p><p>def</p></font>");
+    let before = model.get_content_as_plain_text();
+    model.set_link(utf16("https://example.org"), vec![]);
+    let html = model.get_content_as_html().to_string();
+    assert!(
+        html.contains("<a href=\"https://example.org\">b</a>"),
+        "{html}"
+    );
+    assert_eq!(model.get_content_as_plain_text(), before);
+    model.state.dom.assert_invariants();
+}
+
+#[test]
+fn set_link_across_blocks_with_shared_color_ancestor() {
+    let mut model =
+        cm("<font data-mx-color=\"#ff0000\"><p>a{b</p><p>c}|d</p></font>");
+    let before = model.get_content_as_plain_text();
+    model.set_link(utf16("https://example.org"), vec![]);
+    let html = model.get_content_as_message_html().to_string();
+    assert_eq!(
+        html,
+        "<font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">b</a><br /><a href=\"https://example.org\">c</a><font data-mx-color=\"#ff0000\">d</font>"
+    );
+    assert_eq!(model.get_content_as_plain_text(), before);
+    model.state.dom.assert_invariants();
 }
 
 #[test]

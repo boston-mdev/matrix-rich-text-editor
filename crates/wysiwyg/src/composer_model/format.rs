@@ -37,7 +37,7 @@ impl std::fmt::Display for TextColorError {
             Self::InvalidColor => "color must be a #RRGGBB hex value",
             Self::EmptySelection => "text color requires a non-empty selection",
             Self::UnsupportedSelection => {
-                "text color cannot be applied inside inline code"
+                "text color cannot be applied to this selection"
             }
         })
     }
@@ -69,7 +69,7 @@ where
         self.format_or_unformat(InlineFormatType::Underline)
     }
 
-    /// Apply a #RRGGBB color to the selected text.
+    /// Apply a #RRGGBB color to selected text, excluding links and code blocks.
     pub fn set_text_color(
         &mut self,
         color: &str,
@@ -92,12 +92,31 @@ where
         }) {
             return Err(TextColorError::UnsupportedSelection);
         }
+        let locations: Vec<_> = range
+            .leaves()
+            .filter(|location| self.can_apply_text_color_to(location))
+            .collect();
+        if locations.is_empty() {
+            return Err(TextColorError::UnsupportedSelection);
+        }
         self.push_state_to_history();
         self.extend_format_in_multiple_nodes(
-            range.leaves().collect(),
+            locations,
             &InlineFormatType::TextColor(color.to_ascii_lowercase()),
         );
         Ok(self.create_update_replace_all())
+    }
+
+    pub(crate) fn can_apply_text_color_to(
+        &self,
+        location: &DomLocation,
+    ) -> bool {
+        !location.node_handle.with_ancestors().iter().any(|handle| {
+            matches!(
+                self.state.dom.lookup_node(handle).kind(),
+                DomNodeKind::Link | DomNodeKind::CodeBlock
+            )
+        })
     }
 
     pub fn inline_code(&mut self) -> ComposerUpdate<S> {

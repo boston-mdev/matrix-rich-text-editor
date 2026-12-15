@@ -23,12 +23,17 @@ richTextEditorState.setTextColor("#ff0000")
 ```
 
 Both methods return whether the color was applied and throw `TextColorException`
-for invalid colors, empty selections, or selections containing inline code.
+for invalid colors, empty selections, selections containing inline code, or
+selections consisting entirely of links or code blocks. Links and code blocks
+are skipped in mixed selections; mentions can still be colored.
+Creating or editing a link removes text color from the link while preserving
+the colors of surrounding text.
 The Compose method waits for the editor to process the action.
 `InlineFormat.TextColor("#ff0000")` can also be passed to `toggleInlineFormat`;
 it applies the color rather than removing an existing one. The `ComposerAction.COLOR`
 menu state is reversed when the entire selection has text color, including when
-different parts have different colors, and disabled inside inline code. The state
+different parts have different colors. It is disabled inside inline code and
+when no part of the selection can be colored. The state
 does not identify the selected color.
 Regenerate the Android UniFFI bindings after changing the Rust FFI with
 `:library:generateDebugKotlinBindings` and `:library:generateReleaseKotlinBindings`.

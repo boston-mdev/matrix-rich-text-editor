@@ -83,7 +83,7 @@ class RichTextEditorState(
      *
      * @return Whether the editor applied the color.
      * @throws TextColorException If the color is invalid, the selection is empty,
-     * or the selection includes inline code.
+     * the selection includes inline code, or it contains only links and code blocks.
      * @throws IllegalStateException If the editor is released before processing the request.
      */
     suspend fun setTextColor(color: String): Boolean {

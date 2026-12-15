@@ -13,7 +13,8 @@ use crate::dom::nodes::DomNode;
 use crate::dom::unicode_string::UnicodeStrExt;
 use crate::dom::Range;
 use crate::{
-    ComposerModel, ComposerUpdate, DomHandle, LinkAction, UnicodeString,
+    ComposerModel, ComposerUpdate, DomHandle, InlineFormatType, LinkAction,
+    UnicodeString,
 };
 use email_address::*;
 use url::{ParseError, Url};
@@ -201,18 +202,135 @@ where
         for (_, s, e) in split_points.into_iter() {
             let range = self.state.dom.find_range(s, e);
 
-            // Create a new link node containing the passed range
             let inserted = self.state.dom.insert_parent(
                 &range,
                 DomNode::new_link(url.clone(), vec![], attributes.clone()),
             );
 
-            // Remove any child links or mentions inside it
+            // Remove child colors, links, or mentions inside the new link.
+            let inserted = self.remove_ancestor_text_colors(inserted);
+            self.remove_child_text_colors(&inserted);
             self.delete_child_links(&inserted);
             self.convert_child_mentions_to_text(&inserted);
         }
 
         self.create_update_replace_all()
+    }
+
+    fn remove_ancestor_text_colors(
+        &mut self,
+        mut link: DomHandle,
+    ) -> DomHandle {
+        // Push each inherited color into siblings, leaving the link uncolored.
+        while let Some(color_handle) =
+            link.with_ancestors().into_iter().find(|handle| {
+                matches!(
+                    self.state.dom.lookup_node(handle).kind(),
+                    DomNodeKind::Formatting(InlineFormatType::TextColor(_))
+                )
+            })
+        {
+            let color_node = self.state.dom.lookup_container(&color_handle);
+            let ContainerNodeKind::Formatting(color) = color_node.kind() else {
+                unreachable!()
+            };
+            let path = &link.raw()[color_handle.depth()..];
+            let replacement = color_node
+                .children()
+                .iter()
+                .enumerate()
+                .map(|(index, child)| {
+                    if index == path[0] {
+                        Self::distribute_color_around_link(
+                            child,
+                            &path[1..],
+                            color,
+                        )
+                    } else {
+                        Self::color_unselected_node(child, color)
+                    }
+                })
+                .collect();
+            let mut new_path = color_handle.raw().clone();
+            *new_path.last_mut().unwrap() += path[0];
+            new_path.extend_from_slice(&path[1..]);
+            self.state.dom.replace(&color_handle, replacement);
+            link = DomHandle::from_raw(new_path);
+        }
+        link
+    }
+
+    fn distribute_color_around_link(
+        node: &DomNode<S>,
+        path: &[usize],
+        color: &InlineFormatType,
+    ) -> DomNode<S> {
+        // A nested color already overrides the inherited color.
+        if path.is_empty()
+            || matches!(
+                node.kind(),
+                DomNodeKind::Formatting(InlineFormatType::TextColor(_))
+            )
+        {
+            return node.clone();
+        }
+        let container = node.as_container().unwrap();
+        let children = container
+            .children()
+            .iter()
+            .enumerate()
+            .map(|(index, child)| {
+                if index == path[0] {
+                    Self::distribute_color_around_link(child, &path[1..], color)
+                } else {
+                    Self::color_unselected_node(child, color)
+                }
+            })
+            .collect();
+        DomNode::Container(container.clone_with_new_children(children))
+    }
+
+    fn color_unselected_node(
+        node: &DomNode<S>,
+        color: &InlineFormatType,
+    ) -> DomNode<S> {
+        // Keep block nodes at their original level rather than wrapping them in an inline font.
+        if node.kind().is_block_kind() {
+            let container = node.as_container().unwrap();
+            let children = container
+                .children()
+                .iter()
+                .map(|child| Self::color_unselected_node(child, color))
+                .collect();
+            DomNode::Container(container.clone_with_new_children(children))
+        } else {
+            DomNode::new_formatting(color.clone(), vec![node.clone()])
+        }
+    }
+
+    fn remove_child_text_colors(&mut self, node_handle: &DomHandle) {
+        self.state
+            .dom
+            .lookup_node(node_handle)
+            .iter_containers()
+            .filter_map(|container| {
+                if matches!(
+                    container.kind(),
+                    ContainerNodeKind::Formatting(InlineFormatType::TextColor(
+                        _
+                    ))
+                ) {
+                    Some(container.handle())
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .for_each(|handle| {
+                self.state.dom.remove_and_keep_children(&handle)
+            });
     }
 
     fn add_http_scheme(&mut self, url: &mut S) {

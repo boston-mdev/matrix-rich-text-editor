@@ -35,7 +35,7 @@ impl std::fmt::Display for TextColorError {
             Self::InvalidColor => "color must be a #RRGGBB hex value",
             Self::EmptySelection => "text color requires a non-empty selection",
             Self::UnsupportedSelection => {
-                "text color cannot be applied inside inline code"
+                "text color cannot be applied to this selection"
             }
         })
     }

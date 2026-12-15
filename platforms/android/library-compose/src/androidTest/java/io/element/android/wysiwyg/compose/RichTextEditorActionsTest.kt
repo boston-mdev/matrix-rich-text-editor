@@ -104,6 +104,46 @@ class RichTextEditorActionsTest {
     }
 
     @Test
+    fun testTextColorSkipsLinks() = runTest {
+        val state = StateFactory.createState()
+        composeTestRule.showContent(state)
+        state.setHtml("a<a href=\"https://example.org\">link</a>b")
+        composeTestRule.awaitIdle()
+
+        state.setSelection(1, 5)
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.DISABLED, state.actions[ComposerAction.COLOR])
+
+        state.setSelection(0, 6)
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.ENABLED, state.actions[ComposerAction.COLOR])
+        assertTrue(state.setTextColor("#ff0000"))
+        composeTestRule.awaitIdle()
+        assertEquals(
+            "<font data-mx-color=\"#ff0000\">a</font><a href=\"https://example.org\">link</a><font data-mx-color=\"#ff0000\">b</font>",
+            state.messageHtml
+        )
+    }
+
+    @Test
+    fun testSetLinkClearsTextColor() = runTest {
+        val state = StateFactory.createState()
+        composeTestRule.showContent(state)
+        state.setHtml("<font data-mx-color=\"#ff0000\">hello</font>")
+        composeTestRule.awaitIdle()
+        state.setSelection(1, 4)
+        composeTestRule.awaitIdle()
+
+        state.setLink("https://example.org")
+        composeTestRule.awaitIdle()
+        assertEquals(
+            "<font data-mx-color=\"#ff0000\">h</font><a href=\"https://example.org\">ell</a><font data-mx-color=\"#ff0000\">o</font>",
+            state.messageHtml
+        )
+        assertEquals(ActionState.DISABLED, state.actions[ComposerAction.COLOR])
+    }
+
+    @Test
     fun testStrikeThrough() = runTest {
         val state = StateFactory.createState()
         composeTestRule.showContent(state)

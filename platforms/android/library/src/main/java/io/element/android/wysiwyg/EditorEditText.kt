@@ -425,7 +425,7 @@ class EditorEditText : AppCompatEditText {
      * @param color An RGB color in `#RRGGBB` format.
      * @return Whether the editor applied the color.
      * @throws TextColorException If the color is invalid, the selection is empty,
-     * or the selection includes inline code.
+     * the selection includes inline code, or it contains only links and code blocks.
      */
     @Throws(TextColorException::class)
     fun setTextColor(color: String): Boolean {

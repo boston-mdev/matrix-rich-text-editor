@@ -192,6 +192,18 @@ where
         disabled_actions.extend(
             self.compute_disabled_actions_for_locations(&range.locations),
         );
+        let color_unavailable = if s == e {
+            self.compute_reversed_actions_from_range(&range)
+                .contains(&Link)
+                || contains_code_block(&range.locations)
+        } else {
+            !range
+                .leaves()
+                .any(|location| self.can_apply_text_color_to(location))
+        };
+        if color_unavailable {
+            disabled_actions.insert(ComposerAction::Color);
+        }
         disabled_actions
     }
 
@@ -236,7 +248,6 @@ where
                 ComposerAction::UnorderedList,
                 ComposerAction::Quote,
                 ComposerAction::Link,
-                ComposerAction::Color,
             ])
         }
         disabled_actions
