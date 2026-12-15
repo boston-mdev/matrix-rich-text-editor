@@ -23,3 +23,4 @@ pub mod selection;
 pub mod undo_redo;
 
 pub use base::ComposerModel;
+pub use format::TextColorError;

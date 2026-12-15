@@ -12,6 +12,18 @@ __Important note:__ This project is still in an early stage. Minor versions coul
 breaking API changes, see [CHANGELOG.md](CHANGELOG.md) for details.
 Bugs and crashes may occur, please report them [here](https://github.com/element-hq/matrix-rich-text-editor/issues/new).
 
+## Text color
+
+The Rust composer and its WASM and native bindings expose `set_text_color`.
+Select a non-empty range first, then pass a color in `#RRGGBB` format. Invalid
+colors, empty selections, and selections containing inline code return an error.
+Applying another color replaces the existing color in
+the selected range. Message HTML uses Matrix's
+`<font data-mx-color="...">` representation; editor HTML also includes a style
+for display. Markdown retains the color as raw HTML.
+In Rust, `InlineFormatType::action()` now returns an `Option`, because text
+colors do not correspond to a toggle action.
+
 ## Live demo
 
 Try it out at

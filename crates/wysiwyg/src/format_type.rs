@@ -13,6 +13,7 @@ pub enum InlineFormatType {
     StrikeThrough,
     Underline,
     InlineCode,
+    TextColor(String),
 }
 
 impl InlineFormatType {
@@ -23,18 +24,28 @@ impl InlineFormatType {
             InlineFormatType::StrikeThrough => "del",
             InlineFormatType::Underline => "u",
             InlineFormatType::InlineCode => "code",
+            InlineFormatType::TextColor(_) => "font",
         }
     }
 
-    pub fn action(&self) -> ComposerAction {
+    pub fn action(&self) -> Option<ComposerAction> {
         match self {
-            InlineFormatType::Bold => ComposerAction::Bold,
-            InlineFormatType::Italic => ComposerAction::Italic,
-            InlineFormatType::StrikeThrough => ComposerAction::StrikeThrough,
-            InlineFormatType::Underline => ComposerAction::Underline,
-            InlineFormatType::InlineCode => ComposerAction::InlineCode,
+            InlineFormatType::Bold => Some(ComposerAction::Bold),
+            InlineFormatType::Italic => Some(ComposerAction::Italic),
+            InlineFormatType::StrikeThrough => {
+                Some(ComposerAction::StrikeThrough)
+            }
+            InlineFormatType::Underline => Some(ComposerAction::Underline),
+            InlineFormatType::InlineCode => Some(ComposerAction::InlineCode),
+            InlineFormatType::TextColor(_) => None,
         }
     }
+}
+
+pub(crate) fn valid_text_color(color: &str) -> bool {
+    color.len() == 7
+        && color.starts_with('#')
+        && color.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
 }
 
 impl<S: UnicodeString> From<S> for InlineFormatType {

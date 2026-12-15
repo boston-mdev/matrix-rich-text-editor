@@ -8,7 +8,9 @@ use std::collections::HashMap;
 
 use crate::composer_model::menu_state::MenuStateComputeType;
 use crate::dom::action_list::DomActionList;
+use crate::dom::nodes::dom_node::DomNodeKind;
 use crate::dom::nodes::{ContainerNodeKind, DomNode};
+use crate::dom::range::DomLocationPosition;
 use crate::dom::unicode_string::UnicodeStrExt;
 use crate::dom::{Dom, DomHandle, DomLocation, Range};
 use crate::{
@@ -20,6 +22,28 @@ enum FormatSelectionType {
     Extend,
     Remove,
 }
+
+/// Errors returned when applying a text color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextColorError {
+    InvalidColor,
+    EmptySelection,
+    UnsupportedSelection,
+}
+
+impl std::fmt::Display for TextColorError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidColor => "color must be a #RRGGBB hex value",
+            Self::EmptySelection => "text color requires a non-empty selection",
+            Self::UnsupportedSelection => {
+                "text color cannot be applied inside inline code"
+            }
+        })
+    }
+}
+
+impl std::error::Error for TextColorError {}
 
 impl<S> ComposerModel<S>
 where
@@ -45,10 +69,41 @@ where
         self.format_or_unformat(InlineFormatType::Underline)
     }
 
+    /// Apply a #RRGGBB color to the selected text.
+    pub fn set_text_color(
+        &mut self,
+        color: &str,
+    ) -> Result<ComposerUpdate<S>, TextColorError> {
+        if !crate::format_type::valid_text_color(color) {
+            return Err(TextColorError::InvalidColor);
+        }
+        let (start, end) = self.safe_selection();
+        if start == end {
+            return Err(TextColorError::EmptySelection);
+        }
+
+        let range = self.state.dom.find_range(start, end);
+        if range.locations.iter().any(|location| {
+            location.relative_position() == DomLocationPosition::Inside
+                && matches!(
+                    location.kind,
+                    DomNodeKind::Formatting(InlineFormatType::InlineCode)
+                )
+        }) {
+            return Err(TextColorError::UnsupportedSelection);
+        }
+        self.push_state_to_history();
+        self.extend_format_in_multiple_nodes(
+            range.leaves().collect(),
+            &InlineFormatType::TextColor(color.to_ascii_lowercase()),
+        );
+        Ok(self.create_update_replace_all())
+    }
+
     pub fn inline_code(&mut self) -> ComposerUpdate<S> {
         self.push_state_to_history();
         let format_type = InlineFormatType::InlineCode;
-        if self.action_is_reversed(format_type.action()) {
+        if self.action_is_reversed(format_type.action().unwrap()) {
             self.unformat(format_type)
         } else {
             self.add_inline_code()
@@ -81,7 +136,7 @@ where
         &mut self,
         format_type: InlineFormatType,
     ) -> ComposerUpdate<S> {
-        if self.action_is_reversed(format_type.action()) {
+        if self.action_is_reversed(format_type.action().unwrap()) {
             self.unformat(format_type)
         } else {
             self.format(format_type)
@@ -92,7 +147,9 @@ where
         // Reverse to pop and apply in expected order.
         self.state.toggled_format_types.reverse();
         while let Some(format) = self.state.toggled_format_types.pop() {
-            if self.action_is_reversed(format.action()) {
+            if self.action_is_reversed(
+                format.action().expect("pending toggle has an action"),
+            ) {
                 self.format_range(start, end, &format);
             } else {
                 self.unformat_range(start, end, &format);
@@ -277,6 +334,20 @@ where
         loc: &DomLocation,
         format: &InlineFormatType,
     ) -> bool {
+        if let InlineFormatType::TextColor(color) = format {
+            // Only the closest color determines the rendered color.
+            for handle in loc.node_handle.with_ancestors().iter().rev() {
+                if let DomNode::Container(node) = dom.lookup_node(handle) {
+                    if let ContainerNodeKind::Formatting(
+                        InlineFormatType::TextColor(existing),
+                    ) = node.kind()
+                    {
+                        return existing != color;
+                    }
+                }
+            }
+            return true;
+        }
         Self::path_contains_format_node(dom, &loc.node_handle, format).is_none()
     }
 

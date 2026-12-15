@@ -606,6 +606,31 @@ where
         as_message: bool,
     ) {
         match self.kind() {
+            ContainerNodeKind::Formatting(InlineFormatType::TextColor(
+                color,
+            )) => {
+                let mut attrs = vec![(
+                    S::from("data-mx-color"),
+                    S::from(
+                        html_escape::encode_double_quoted_attribute(color)
+                            .as_ref(),
+                    ),
+                )];
+                if !as_message && crate::format_type::valid_text_color(color) {
+                    attrs.push((
+                        S::from("style"),
+                        S::from(format!("color: {color}").as_str()),
+                    ));
+                }
+                self.fmt_tag_open(&S::from("font"), formatter, &Some(attrs));
+                self.fmt_children_html(
+                    formatter,
+                    selection_writer,
+                    state,
+                    as_message,
+                );
+                self.fmt_tag_close(&S::from("font"), formatter);
+            }
             ContainerNodeKind::Paragraph => self.fmt_paragraph_html(
                 formatter,
                 selection_writer,
@@ -944,6 +969,16 @@ where
 
             Formatting(InlineCode) => {
                 fmt_inline_code(self, buffer, &mut options, as_message)?;
+            }
+
+            Formatting(TextColor(color)) => {
+                buffer.push("<font data-mx-color=\"");
+                buffer.push(
+                    html_escape::encode_double_quoted_attribute(color).as_ref(),
+                );
+                buffer.push("\">");
+                fmt_children(self, buffer, &options, as_message)?;
+                buffer.push("</font>");
             }
 
             Link(url) => {

@@ -80,7 +80,7 @@ where
             .state
             .toggled_format_types
             .iter()
-            .map(|format| format.action())
+            .filter_map(|format| format.action())
             .collect();
 
         let reversed_actions = if let Some(first_leaf) = range.leaves().next() {
@@ -165,6 +165,7 @@ where
                 InlineFormatType::InlineCode => {
                     Some(ComposerAction::InlineCode)
                 }
+                InlineFormatType::TextColor(_) => None,
             },
             ContainerNodeKind::Link(_) => Some(ComposerAction::Link),
             ContainerNodeKind::List(list_type) => match list_type {

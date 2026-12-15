@@ -263,6 +263,16 @@ impl ComposerModel {
         ComposerUpdate::from(self.inner.italic())
     }
 
+    pub fn set_text_color(
+        &mut self,
+        color: &str,
+    ) -> Result<ComposerUpdate, JsValue> {
+        self.inner
+            .set_text_color(color)
+            .map(ComposerUpdate::from)
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
     pub fn strike_through(&mut self) -> ComposerUpdate {
         ComposerUpdate::from(self.inner.strike_through())
     }

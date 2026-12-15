@@ -13,6 +13,150 @@ use crate::Location;
 use crate::{ComposerModel, InlineFormatType};
 
 #[test]
+fn text_color_formats_selection_and_round_trips() {
+    let mut model = cm("a{b<strong>c</strong>}|d");
+    model.set_text_color("#FF0080").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "a<font data-mx-color=\"#ff0080\">b</font><strong><font data-mx-color=\"#ff0080\">c</font></strong>d"
+    );
+    let html = model.get_content_as_html();
+    assert!(html.to_string().contains("style=\"color: #ff0080\""));
+    let mut restored = ComposerModel::<Utf16String>::new();
+    restored.set_content_from_html(&html).unwrap();
+    assert_eq!(restored.get_content_as_html(), html);
+    let mut simple = cm("{hello}|");
+    simple.set_text_color("#ff0080").unwrap();
+    let markdown = simple.get_content_as_markdown();
+    let mut from_markdown = ComposerModel::<Utf16String>::new();
+    from_markdown.set_content_from_markdown(&markdown).unwrap();
+    assert_eq!(
+        from_markdown.get_content_as_message_html(),
+        simple.get_content_as_message_html()
+    );
+}
+
+#[test]
+fn text_color_replaces_mixed_existing_colors_and_preserves_other_formats() {
+    let mut model = cm("{ab}|<strong>cd</strong>ef");
+    model.set_text_color("#ff0000").unwrap();
+    model.select(Location::from(2), Location::from(4));
+    model.set_text_color("#00ff00").unwrap();
+    model.select(Location::from(1), Location::from(5));
+    model.set_text_color("#0000ff").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#0000ff\">b</font></font><strong><font data-mx-color=\"#00ff00\"><font data-mx-color=\"#0000ff\">cd</font></font></strong><font data-mx-color=\"#0000ff\">e</font>f"
+    );
+}
+
+#[test]
+fn text_color_replaces_only_the_selected_portion_and_undoes() {
+    let mut model = cm("{abcdef}|");
+    model.set_text_color("#ff0000").unwrap();
+    model.select(Location::from(2), Location::from(4));
+    model.set_text_color("#0000ff").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">ab<font data-mx-color=\"#0000ff\">cd</font>ef</font>"
+    );
+    model.undo();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">abcdef</font>"
+    );
+    model.redo();
+    assert!(model
+        .get_content_as_message_html()
+        .to_string()
+        .contains("#0000ff"));
+}
+
+#[test]
+fn text_color_rejects_invalid_input_without_changing_content() {
+    let mut model = cm("{hello}|");
+    assert!(matches!(
+        model.set_text_color("#fff; color:red"),
+        Err(crate::TextColorError::InvalidColor)
+    ));
+    assert_eq!(tx(&model), "{hello}|");
+    model.select(Location::from(2), Location::from(2));
+    assert!(matches!(
+        model.set_text_color("#ffffff"),
+        Err(crate::TextColorError::EmptySelection)
+    ));
+    assert_eq!(model.get_content_as_html().to_string(), "hello");
+}
+
+#[test]
+fn text_color_rejects_inline_code() {
+    let mut code = cm("<code>{hello}|</code>");
+    assert!(matches!(
+        code.set_text_color("#ffffff"),
+        Err(crate::TextColorError::UnsupportedSelection)
+    ));
+    assert_eq!(tx(&code), "<code>{hello}|</code>");
+}
+
+#[test]
+fn text_color_recolors_nested_colors_without_affecting_boundaries() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\">b{cd}|e</font>f</font>");
+    model.set_text_color("#0000ff").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\">b<font data-mx-color=\"#0000ff\">cd</font>e</font>f</font>"
+    );
+}
+
+#[test]
+fn text_color_preserves_nested_color_precedence_outside_selection() {
+    let mut model = cm("<font data-mx-color=\"#ff0000\">a<font data-mx-color=\"#00ff00\">b<font data-mx-color=\"#ff0000\">c{d}|e</font>f</font>g</font>");
+    model.set_text_color("#0000ff").unwrap();
+    let html = model.get_content_as_message_html().to_string();
+    let mut restored = ComposerModel::<Utf16String>::new();
+    restored.set_content_from_html(&utf16(&html)).unwrap();
+    restored.select(Location::from(1), Location::from(2));
+    restored.set_text_color("#00ff00").unwrap();
+    assert_eq!(restored.get_content_as_message_html().to_string(), html);
+}
+
+#[test]
+fn text_color_can_reapply_an_outer_color_over_an_inner_one() {
+    let mut model = cm(
+        "<font data-mx-color=\"#ff0000\"><font data-mx-color=\"#0000ff\">{hello}|</font></font>",
+    );
+    model.set_text_color("#ff0000").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#ff0000\"><font data-mx-color=\"#0000ff\"><font data-mx-color=\"#ff0000\">hello</font></font></font>"
+    );
+}
+
+#[test]
+fn text_color_formats_a_mention_as_an_atomic_node() {
+    let mut model = cm(
+        "<a data-mention-type=\"user\" href=\"https://matrix.to/#/@alice:matrix.org\" contenteditable=\"false\">Alice</a>|",
+    );
+    model.select(Location::from(0), Location::from(1));
+    model.set_text_color("#123456").unwrap();
+    assert_eq!(
+        model.get_content_as_message_html().to_string(),
+        "<font data-mx-color=\"#123456\"><a href=\"https://matrix.to/#/@alice:matrix.org\">Alice</a></font>"
+    );
+}
+
+#[test]
+fn text_color_formats_reversed_selection_across_paragraphs_and_unicode() {
+    let mut model = cm("<p>a😀</p><p>bcd|</p>");
+    model.select(Location::from(5), Location::from(1));
+    model.set_text_color("#123456").unwrap();
+    assert_eq!(
+        model.get_content_as_html().to_string(),
+        "<p>a<font data-mx-color=\"#123456\" style=\"color: #123456\">😀</font></p><p><font data-mx-color=\"#123456\" style=\"color: #123456\">b</font>cd</p>"
+    );
+}
+
+#[test]
 fn selecting_and_bolding_multiple_times() {
     let mut model = cm("aabbcc|");
     model.select(Location::from(0), Location::from(2));

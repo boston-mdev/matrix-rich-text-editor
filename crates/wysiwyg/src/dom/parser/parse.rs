@@ -284,6 +284,31 @@ mod sys {
                             self.current_path.remove(cur_path_idx);
                         }
                     }
+                    "font" => {
+                        if let Some(color) =
+                            child.get_attr("data-mx-color").filter(|color| {
+                                crate::format_type::valid_text_color(color)
+                            })
+                        {
+                            let format = crate::InlineFormatType::TextColor(
+                                color.to_ascii_lowercase(),
+                            );
+                            let formatting_node =
+                                DomNode::new_formatting(format, vec![]);
+                            self.current_path.push(formatting_node.kind());
+                            node.append_child(formatting_node);
+                            self.convert_children(
+                                padom,
+                                child,
+                                last_container_mut_in(&mut node),
+                                html_source,
+                            )?;
+                            self.current_path.remove(cur_path_idx);
+                        } else {
+                            invalid_node_error =
+                                Some(Error::UnknownNode(tag.to_string()));
+                        }
+                    }
                     "span" => 'span: {
                         if html_source == HtmlSource::Matrix {
                             invalid_node_error =
@@ -1969,6 +1994,26 @@ mod js {
                                 }
                                 "U" => Some(InlineFormatType::Underline),
                                 "CODE" => Some(InlineFormatType::InlineCode),
+                                "FONT" => {
+                                    let color = node
+                                        .unchecked_ref::<Element>()
+                                        .get_attribute("data-mx-color");
+                                    match color {
+                                        Some(color)
+                                            if crate::format_type::valid_text_color(&color) =>
+                                        {
+                                            Some(InlineFormatType::TextColor(
+                                                color.to_ascii_lowercase(),
+                                            ))
+                                        }
+                                        _ => {
+                                            invalid_node_error = Some(
+                                                Error::UnknownNode(node_name.to_owned()),
+                                            );
+                                            None
+                                        }
+                                    }
+                                }
                                 "SPAN" => {
                                     if html_source == HtmlSource::Matrix {
                                         invalid_node_error =

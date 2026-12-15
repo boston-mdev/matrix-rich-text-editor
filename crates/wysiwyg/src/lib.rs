@@ -26,6 +26,7 @@ mod text_update;
 pub use crate::action_state::ActionState;
 pub use crate::composer_action::ComposerAction;
 pub use crate::composer_model::ComposerModel;
+pub use crate::composer_model::TextColorError;
 pub use crate::composer_state::ComposerState;
 pub use crate::composer_update::ComposerUpdate;
 pub use crate::dom::nodes::DomNode;

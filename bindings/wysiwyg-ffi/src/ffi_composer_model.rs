@@ -22,6 +22,39 @@ pub struct ComposerModel {
     inner: Mutex<wysiwyg::ComposerModel<Utf16String>>,
 }
 
+#[derive(Debug, uniffi::Error)]
+pub enum TextColorError {
+    InvalidColor,
+    EmptySelection,
+    UnsupportedSelection,
+}
+
+impl std::fmt::Display for TextColorError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidColor => "color must be a #RRGGBB hex value",
+            Self::EmptySelection => "text color requires a non-empty selection",
+            Self::UnsupportedSelection => {
+                "text color cannot be applied inside inline code"
+            }
+        })
+    }
+}
+
+impl std::error::Error for TextColorError {}
+
+impl From<wysiwyg::TextColorError> for TextColorError {
+    fn from(error: wysiwyg::TextColorError) -> Self {
+        match error {
+            wysiwyg::TextColorError::InvalidColor => Self::InvalidColor,
+            wysiwyg::TextColorError::EmptySelection => Self::EmptySelection,
+            wysiwyg::TextColorError::UnsupportedSelection => {
+                Self::UnsupportedSelection
+            }
+        }
+    }
+}
+
 impl ComposerModel {
     pub fn new() -> Self {
         Self {
@@ -195,6 +228,14 @@ impl ComposerModel {
 
     pub fn italic(self: &Arc<Self>) -> Arc<ComposerUpdate> {
         Arc::new(ComposerUpdate::from(self.inner.lock().unwrap().italic()))
+    }
+
+    pub fn set_text_color(
+        self: &Arc<Self>,
+        color: String,
+    ) -> Result<Arc<ComposerUpdate>, TextColorError> {
+        let update = self.inner.lock().unwrap().set_text_color(&color)?;
+        Ok(Arc::new(ComposerUpdate::from(update)))
     }
 
     pub fn strike_through(self: &Arc<Self>) -> Arc<ComposerUpdate> {
