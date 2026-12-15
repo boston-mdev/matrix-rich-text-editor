@@ -92,10 +92,12 @@ class RichTextEditorActionsTest {
         composeTestRule.awaitIdle()
         assertEquals("h<font data-mx-color=\"#ff0000\">ell</font>o", state.messageHtml)
         assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+        assertEquals(listOf("#ff0000"), state.selectedTextColors)
 
         state.toggleInlineFormat(InlineFormat.TextColor("#0000ff"))
         composeTestRule.awaitIdle()
         assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+        assertEquals(listOf("#0000ff"), state.selectedTextColors)
         assertTrue(state.messageHtml.contains("data-mx-color=\"#0000ff\""))
 
         state.setSelection(0, 2)
@@ -141,6 +143,37 @@ class RichTextEditorActionsTest {
             state.messageHtml
         )
         assertEquals(ActionState.DISABLED, state.actions[ComposerAction.COLOR])
+        assertEquals(emptyList<String>(), state.selectedTextColors)
+    }
+
+    @Test
+    fun testSelectedTextColorsFollowSelectionWhenActionStateDoesNotChange() = runTest {
+        val state = StateFactory.createState()
+        composeTestRule.showContent(state)
+        state.setHtml(
+            "<font data-mx-color=\"#ff0000\">a</font>" +
+                "<font data-mx-color=\"#0000ff\">b</font>" +
+                "<font data-mx-color=\"#ff0000\">c</font>d"
+        )
+        composeTestRule.awaitIdle()
+
+        state.setSelection(0, 1)
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+        assertEquals(listOf("#ff0000"), state.selectedTextColors)
+
+        state.setSelection(1, 2)
+        composeTestRule.awaitIdle()
+        assertEquals(ActionState.REVERSED, state.actions[ComposerAction.COLOR])
+        assertEquals(listOf("#0000ff"), state.selectedTextColors)
+
+        state.setSelection(0, 4)
+        composeTestRule.awaitIdle()
+        assertEquals(listOf("#ff0000", "#0000ff"), state.selectedTextColors)
+
+        state.setSelection(3, 4)
+        composeTestRule.awaitIdle()
+        assertEquals(emptyList<String>(), state.selectedTextColors)
     }
 
     @Test

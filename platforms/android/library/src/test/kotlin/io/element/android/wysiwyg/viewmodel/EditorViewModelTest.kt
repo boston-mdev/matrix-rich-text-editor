@@ -181,6 +181,24 @@ internal class EditorViewModelTest {
     }
 
     @Test
+    fun `selected text colors are notified even when menu state is unchanged`() {
+        val received = mutableListOf<List<String>>()
+        every { composer.instance.selectedTextColors() } returns listOf("#ff0000")
+        every { composer.instance.select(any(), any()) } returns MockComposerUpdateFactory.create()
+
+        viewModel.setSelectedTextColorsCallback { received.add(it) }
+        every { composer.instance.selectedTextColors() } returns listOf("#0000ff")
+        viewModel.processInput(EditorInputAction.UpdateSelection(1u, 2u))
+        every { composer.instance.selectedTextColors() } returns emptyList()
+        viewModel.processInput(EditorInputAction.UpdateSelection(2u, 3u))
+        viewModel.setSelectedTextColorsCallback(null)
+        viewModel.processInput(EditorInputAction.UpdateSelection(3u, 4u))
+
+        assertThat(received, equalTo(listOf(listOf("#ff0000"), listOf("#0000ff"), emptyList())))
+        verify(exactly = 3) { composer.instance.selectedTextColors() }
+    }
+
+    @Test
     fun `text color inline format applies color and updates menu state`() {
         composer.givenTextColorResult(composerStateUpdate)
 

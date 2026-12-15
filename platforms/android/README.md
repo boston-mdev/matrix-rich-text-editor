@@ -33,8 +33,11 @@ The Compose method waits for the editor to process the action.
 it applies the color rather than removing an existing one. The `ComposerAction.COLOR`
 menu state is reversed when the entire selection has text color, including when
 different parts have different colors. It is disabled inside inline code and
-when no part of the selection can be colored. The state
-does not identify the selected color.
+when no part of the selection can be colored.
+`richTextEditorState.selectedTextColors` contains the distinct effective colors
+in document order as lowercase `#rrggbb` strings, or an empty list when no
+selected text has a color. At a cursor it reports the color at the cursor.
+In the View API, use `selectedTextColorsChangedListener` for the same updates.
 Regenerate the Android UniFFI bindings after changing the Rust FFI with
 `:library:generateDebugKotlinBindings` and `:library:generateReleaseKotlinBindings`.
 

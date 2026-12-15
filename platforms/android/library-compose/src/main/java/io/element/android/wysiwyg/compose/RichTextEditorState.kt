@@ -232,6 +232,13 @@ class RichTextEditorState(
         internal set
 
     /**
+     * Distinct effective `#rrggbb` text colors in selection order, or an empty list.
+     * At a cursor, this reflects the formatting at the cursor.
+     */
+    var selectedTextColors by mutableStateOf(emptyList<String>())
+        internal set
+
+    /**
      * The current selection of the editor.
      */
     var selection by mutableStateOf(initialSelection)

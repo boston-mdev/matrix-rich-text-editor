@@ -50,6 +50,18 @@ mod test {
     };
 
     #[test]
+    fn selected_text_colors_are_available_from_ffi_model() {
+        let model = Arc::new(ComposerModel::new());
+        model.set_content_from_html(
+            "<font data-mx-color=\"#ff0000\">a</font><font data-mx-color=\"#0000ff\">b</font>".into(),
+        ).unwrap();
+        model.select(0, 2);
+        assert_eq!(model.selected_text_colors(), vec!["#ff0000", "#0000ff"]);
+        model.select(1, 2);
+        assert_eq!(model.selected_text_colors(), vec!["#0000ff"]);
+    }
+
+    #[test]
     fn initial_menu_update_is_populated() {
         let model = Arc::new(ComposerModel::new());
         let update = model.replace_text(String::from(""));

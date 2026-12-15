@@ -129,6 +129,10 @@ class EditorEditText : AppCompatEditText {
         fun actionStatesChanged(actionStates: Map<ComposerAction, ActionState>)
     }
 
+    fun interface OnSelectedTextColorsChangedListener {
+        fun selectedTextColorsChanged(colors: List<String>)
+    }
+
     fun interface OnMenuActionChangedListener {
         fun onMenuActionChanged(menuAction: MenuAction)
     }
@@ -149,6 +153,13 @@ class EditorEditText : AppCompatEditText {
             viewModel.setActionStatesCallback { actionStates ->
                 value?.actionStatesChanged(actionStates)
             }
+        }
+    var selectedTextColorsChangedListener: OnSelectedTextColorsChangedListener? = null
+        set(value) {
+            field = value
+            viewModel.setSelectedTextColorsCallback(
+                value?.let { listener -> { colors -> listener.selectedTextColorsChanged(colors) } }
+            )
         }
     var menuActionListener: OnMenuActionChangedListener? = null
         set(value) {

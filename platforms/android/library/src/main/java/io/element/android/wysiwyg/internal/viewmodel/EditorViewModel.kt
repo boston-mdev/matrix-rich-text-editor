@@ -44,6 +44,7 @@ internal class EditorViewModel(
     var rustErrorCollector: RustErrorCollector? = null
 
     private var actionStatesCallback: ((Map<ComposerAction, ActionState>) -> Unit)? = null
+    private var selectedTextColorsCallback: ((List<String>) -> Unit)? = null
     private var mentionsStateCallback: ((MentionsState?) -> Unit)? = null
     var menuActionCallback: ((MenuAction) -> Unit)? = null
     var linkActionCallback: ((LinkAction?) -> Unit)? = null
@@ -59,6 +60,13 @@ internal class EditorViewModel(
     fun setActionStatesCallback(callback: ((Map<ComposerAction, ActionState>) -> Unit)?) {
         this.actionStatesCallback = callback
         actionStates()?.let { actionStatesCallback?.invoke(it) }
+    }
+
+    fun setSelectedTextColorsCallback(callback: ((List<String>) -> Unit)?) {
+        selectedTextColorsCallback = callback
+        if (callback != null) {
+            selectedTextColors()?.let(callback)
+        }
     }
 
     fun setMentionsStateCallback(callback: ((MentionsState?) -> Unit)?) {
@@ -161,6 +169,9 @@ internal class EditorViewModel(
 
     private fun handleComposerUpdates(update: ComposerUpdate?): ComposerResult? {
         if (update != null) {
+            selectedTextColorsCallback?.let { callback ->
+                selectedTextColors()?.let(callback)
+            }
             val menuState = update.menuState()
             if (menuState is MenuState.Update) {
                 actionStatesCallback?.invoke(menuState.actionStates)
@@ -247,6 +258,12 @@ internal class EditorViewModel(
 
     fun actionStates(): Map<ComposerAction, ActionState>? = runCatching {
         composer?.actionStates()
+    }.onFailure(
+        ::onComposerFailure
+    ).getOrNull()
+
+    fun selectedTextColors(): List<String>? = runCatching {
+        composer?.selectedTextColors()
     }.onFailure(
         ::onComposerFailure
     ).getOrNull()

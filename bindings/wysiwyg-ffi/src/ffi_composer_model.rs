@@ -425,6 +425,10 @@ impl ComposerModel {
         self.inner.lock().unwrap().action_states().into_ffi()
     }
 
+    pub fn selected_text_colors(self: &Arc<Self>) -> Vec<String> {
+        self.inner.lock().unwrap().selected_text_colors()
+    }
+
     pub fn get_link_action(self: &Arc<Self>) -> LinkAction {
         self.inner.lock().unwrap().get_link_action().into()
     }

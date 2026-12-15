@@ -145,6 +145,11 @@ private fun RealEditor(
                             state.actions = actionStates
                         }
 
+                    selectedTextColorsChangedListener =
+                        EditorEditText.OnSelectedTextColorsChangedListener { colors ->
+                            state.selectedTextColors = colors
+                        }
+
                     selectionChangeListener =
                         EditorEditText.OnSelectionChangeListener { start, end ->
                             state.selection = start to end
