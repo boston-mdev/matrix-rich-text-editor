@@ -30,8 +30,10 @@ Text colors are serialized as
 `messageMarkdown` uses the custom format `{#rrggbb}(text)` for colors.
 This format is for message output; `setMarkdown()` does not parse it.
 
-When typing or pasting, `{#rrggbb}(text)` becomes colored text. Named
-shortcuts can be configured on either View or Compose:
+When typing or pasting, completed shortcuts with non-empty content anywhere in
+the editor become colored text, even if the last character entered is not `)`. A valid
+`{#rrggbb}(text)` works without a map. Named shortcuts must match an entry
+configured on either View or Compose:
 
 ```kotlin
 editorEditText.setColorMaper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))

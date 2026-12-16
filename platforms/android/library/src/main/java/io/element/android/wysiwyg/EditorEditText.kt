@@ -277,13 +277,9 @@ class EditorEditText : AppCompatEditText {
                 // which calls ViewCompat.performReceiveContent and fires the expected listeners.
                 val copiedString = clipBoardManager.primaryClip?.getItemAt(0)?.text
                     ?: return super.onTextContextMenuItem(id)
-                val action = if (')' in copiedString) {
-                    val (start, end) = EditorIndexMapper.fromEditorToComposer(selectionStart, selectionEnd, editableText)
-                        ?: return false
-                    EditorInputAction.ReplaceTextWithColorShortcuts(start, end, copiedString)
-                } else {
-                    EditorInputAction.ReplaceText(copiedString)
-                }
+                val (start, end) = EditorIndexMapper.fromEditorToComposer(selectionStart, selectionEnd, editableText)
+                    ?: return false
+                val action = EditorInputAction.ReplaceTextWithColorShortcuts(start, end, copiedString)
                 val result = viewModel.processInput(action)
 
                 if (result is ReplaceText) {

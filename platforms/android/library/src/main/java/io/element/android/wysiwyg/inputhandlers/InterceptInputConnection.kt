@@ -69,7 +69,7 @@ internal class InterceptInputConnection(
 
         return if (result is ComposerResult.ReplaceText) {
             beginBatchEdit()
-            val converted = ')' in text && result.text.length != editable.length - (end - start) + text.length
+            val converted = result.text.length != editable.length - (end - start) + text.length
             val newStart = start.coerceIn(0, result.text.length)
             val newEnd = (newStart + text.length).coerceIn(newStart, result.text.length)
 
@@ -136,10 +136,16 @@ internal class InterceptInputConnection(
                     val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(start, end, editable)
                         ?: error("Invalid indexes in composer $start, $end")
                     // First add whitespace
-                    var result = processInput(EditorInputAction.ReplaceTextIn(cEnd, cEnd, " "))
+                    var result = processInput(
+                        if (toAppend == actualPreviousText) {
+                            EditorInputAction.ReplaceTextWithColorShortcuts(cEnd, cEnd, " ")
+                        } else {
+                            EditorInputAction.ReplaceTextIn(cEnd, cEnd, " ")
+                        }
+                    )
                     // Then replace text if needed
                     if (toAppend != actualPreviousText) {
-                        result = (processInput(replaceTextAction(cStart, cEnd, toAppend)) as? ComposerResult.ReplaceText)
+                        result = (processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cStart, cEnd, toAppend)) as? ComposerResult.ReplaceText)
                             ?.let { replaceResult ->
                                 // Fix selection to include whitespace at the end
                                 val prevSelection = replaceResult.selection
@@ -158,7 +164,9 @@ internal class InterceptInputConnection(
                 }
                 // This only happens when a new line key stroke is received
                 newText?.lastOrNull() == '\n' -> {
-                    processInput(EditorInputAction.InsertParagraph)
+                    val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(start, end, editable)
+                        ?: error("Invalid indexes in composer $start, $end")
+                    processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cStart, cEnd, "\n"))
                 }
                 actualPreviousText.isNotEmpty() && newText?.startsWith(actualPreviousText) == true -> {
                     // Appending new text at the end
@@ -171,7 +179,7 @@ internal class InterceptInputConnection(
                     if (toAppend.isEmpty()) {
                         processInput(EditorInputAction.ReplaceText(""))
                     } else {
-                        processInput(replaceTextAction(cEnd, cEnd, toAppend))
+                        processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cEnd, cEnd, toAppend))
                     }
                 }
                 newText != null && actualPreviousText.startsWith(newText) -> {
@@ -180,14 +188,14 @@ internal class InterceptInputConnection(
                     val pos = end - diff
                     val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(pos, end, editable)
                         ?: error("Invalid indexes in composer $pos, $end")
-                    processInput(EditorInputAction.ReplaceTextIn(cStart, cEnd, ""))
+                    processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cStart, cEnd, ""))
                 }
                 else -> {
                     // New composing text
                     val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(start, end, editable)
                         ?: error("Invalid indexes in composer $start, $end")
                     processInput(
-                        replaceTextAction(
+                        EditorInputAction.ReplaceTextWithColorShortcuts(
                             cStart,
                             cEnd,
                             newText.toString()
@@ -197,13 +205,6 @@ internal class InterceptInputConnection(
             }
         }
     }
-
-    private fun replaceTextAction(start: UInt, end: UInt, text: CharSequence): EditorInputAction =
-        if (')' in text) {
-            EditorInputAction.ReplaceTextWithColorShortcuts(start, end, text)
-        } else {
-            EditorInputAction.ReplaceTextIn(start, end, text)
-        }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun onHardwareBackspaceKey(): Boolean {

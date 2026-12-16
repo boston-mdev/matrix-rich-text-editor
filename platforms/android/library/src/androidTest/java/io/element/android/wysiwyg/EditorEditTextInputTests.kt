@@ -228,6 +228,25 @@ class EditorEditTextInputTests {
     }
 
     @Test
+    fun testTypingInsideEmptyColorShortcut() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(ImeActions.commitText("{red}()"))
+            .perform(AnyViewAction { (it as EditorEditText).setSelection(6) })
+            .perform(ImeActions.setComposingText("h"))
+            .check(matches(withText("h")))
+            .perform(ImeActions.commitText("i"))
+            .perform(AnyViewAction { view ->
+                val editor = view as EditorEditText
+                Assert.assertEquals("hi", editor.text.toString())
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>",
+                    editor.getContentAsMessageHtml(),
+                )
+            })
+    }
+
+    @Test
     fun testColorMapperReplacesPreviousNames() {
         onView(withId(R.id.rich_text_edit_text))
             .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("custom" to "#123456")) })
@@ -258,6 +277,23 @@ class EditorEditTextInputTests {
             .perform(AnyViewAction { view ->
                 Assert.assertEquals(
                     "<span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">hello</span>",
+                    (view as EditorEditText).getContentAsMessageHtml(),
+                )
+            })
+    }
+
+    @Test
+    fun testPastingInsideEmptyColorShortcut() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(ImeActions.commitText("{red}()"))
+            .perform(AnyViewAction { (it as EditorEditText).setSelection(6) })
+        pasteFromClipboard(ClipData.newPlainText("text", "hi"), false)
+        onView(withId(R.id.rich_text_edit_text))
+            .check(matches(withText("hi")))
+            .perform(AnyViewAction { view ->
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>",
                     (view as EditorEditText).getContentAsMessageHtml(),
                 )
             })

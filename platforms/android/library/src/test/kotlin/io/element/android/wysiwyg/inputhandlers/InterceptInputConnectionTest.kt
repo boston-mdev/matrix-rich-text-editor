@@ -14,9 +14,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import io.element.android.wysiwyg.EditorTextWatcher
 import io.element.android.wysiwyg.internal.viewmodel.ComposerResult
+import io.element.android.wysiwyg.internal.viewmodel.EditorInputAction
 import io.element.android.wysiwyg.internal.viewmodel.EditorViewModel
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,6 +36,16 @@ class InterceptInputConnectionTest {
     @Test
     fun `composing a color shortcut reports a valid replacement to watchers`() {
         assertChange("{red}(hello", 11, "hello", 5, 0, 11, 5, composing = true)
+    }
+
+    @Test
+    fun `composing a character inside an empty shortcut can convert it`() {
+        assertChange("{red}()", 6, "h", 1, 0, 7, 1, composing = true, input = "h")
+    }
+
+    @Test
+    fun `newline can trigger conversion of an existing shortcut`() {
+        assertChange("{red}(hi)", 9, "hi\n", 3, 0, 9, 3, input = "\n")
     }
 
     @Test
@@ -56,6 +68,7 @@ class InterceptInputConnectionTest {
         expectedBefore: Int,
         expectedCount: Int,
         composing: Boolean = false,
+        input: String = ")",
     ) {
         val editText = EditText(RuntimeEnvironment.getApplication())
         editText.setText(before)
@@ -84,7 +97,8 @@ class InterceptInputConnectionTest {
             textWatcher,
         )
 
-        assertTrue(if (composing) connection.setComposingText(")", 1) else connection.commitText(")", 1))
+        assertTrue(if (composing) connection.setComposingText(input, 1) else connection.commitText(input, 1))
+        verify { viewModel.processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cursor.toUInt(), cursor.toUInt(), input)) }
         assertEquals(after, editText.text.toString())
         assertEquals(newCursor, Selection.getSelectionEnd(editText.editableText))
         assertEquals(List(2) { Triple(expectedStart, expectedBefore, expectedCount) }, notifications)

@@ -38,7 +38,7 @@ where
         self.do_replace_text_in(new_text, start, end)
     }
 
-    /// Replace user input and convert completed color shortcuts in the input.
+    /// Replace user input and convert completed color shortcuts.
     pub fn replace_text_in_with_color_shortcuts(
         &mut self,
         new_text: S,
@@ -121,9 +121,6 @@ where
                     position(body_end),
                     position(body_end + 1),
                 );
-                if after <= start || after > cursor {
-                    continue;
-                }
                 let range = self.state.dom.find_range(begin, after);
                 let safe = range
                     .leaves()
@@ -168,8 +165,17 @@ where
             if after > boundary {
                 continue;
             }
+            let adjust_cursor = |cursor: usize, start: usize, end: usize| {
+                if cursor <= start {
+                    cursor
+                } else {
+                    cursor - (cursor.min(end) - start)
+                }
+            };
             self.do_replace_text_in(S::default(), finish, after);
+            cursor = adjust_cursor(cursor, finish, after);
             self.do_replace_text_in(S::default(), begin, content);
+            cursor = adjust_cursor(cursor, begin, content);
             let content_end = begin + finish - content;
             let range = self.state.dom.find_range(begin, content_end);
             let leaves = range.leaves().collect();
@@ -177,7 +183,6 @@ where
                 leaves,
                 &crate::InlineFormatType::TextColor(color),
             );
-            cursor -= (content - begin) + (after - finish);
             boundary = begin;
         }
         self.state.start = Location::from(cursor);
@@ -442,6 +447,183 @@ mod test {
         assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">x</span> <span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">a(b)c</span>");
         model.undo();
         assert_eq!(model.get_content_as_message_html().to_string(), "");
+    }
+
+    #[test]
+    fn color_shortcuts_complete_with_any_inserted_character() {
+        let cases = [
+            ("{red}()", 6, 6, "h", "#eb4e3b", "h", 1),
+            ("{rd}(hey)", 2, 2, "e", "#eb4e3b", "hey", 0),
+            ("{#12G456}(hex)", 4, 5, "3", "#123456", "hex", 0),
+        ];
+        for (initial, start, end, input, color, body, cursor) in cases {
+            let mut model = cm("|");
+            model.set_content_from_html(&utf16(initial)).unwrap();
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16(input),
+                    start,
+                    end,
+                    &colors(),
+                )
+                .unwrap();
+            assert_eq!(model.get_content_as_message_html().to_string(), format!("<span data-mx-color=\"{color}\" style=\"color: {color};\">{body}</span>"));
+            assert_eq!(model.safe_selection(), (cursor, cursor));
+            model.undo();
+            assert_eq!(model.get_content_as_plain_text().to_string(), initial);
+        }
+    }
+
+    #[test]
+    fn typing_after_color_shortcut_conversion_keeps_color() {
+        let mut model = cm("|");
+        model.set_content_from_html(&utf16("{red}()")).unwrap();
+        model
+            .replace_text_in_with_color_shortcuts(utf16("h"), 6, 6, &colors())
+            .unwrap();
+        model
+            .replace_text_in_with_color_shortcuts(utf16("i"), 1, 1, &colors())
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>");
+    }
+
+    #[test]
+    fn newline_with_shortcut_detection_preserves_enter_behavior() {
+        for html in ["", "hello", "<ol><li>one</li></ol>"] {
+            let mut expected = cm("|");
+            let mut actual = cm("|");
+            for model in [&mut expected, &mut actual] {
+                model.set_content_from_html(&utf16(html)).unwrap();
+                let pos = model.state.dom.text_len();
+                model.select(Location::from(pos), Location::from(pos));
+            }
+            expected.enter();
+            let pos = actual.state.dom.text_len();
+            actual
+                .replace_text_in_with_color_shortcuts(
+                    utf16("\n"),
+                    pos,
+                    pos,
+                    &colors(),
+                )
+                .unwrap();
+            assert_eq!(
+                actual.get_content_as_message_html(),
+                expected.get_content_as_message_html()
+            );
+            assert_eq!(actual.safe_selection(), expected.safe_selection());
+        }
+    }
+
+    #[test]
+    fn newline_converts_existing_color_shortcut() {
+        let mut model = cm("|");
+        model.set_content_from_html(&utf16("{red}(hi)")).unwrap();
+        let pos = model.state.dom.text_len();
+        model.select(Location::from(pos), Location::from(pos));
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("\n"),
+                pos,
+                pos,
+                &colors(),
+            )
+            .unwrap();
+        assert!(model
+            .get_content_as_message_html()
+            .to_string()
+            .contains("<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>"));
+    }
+
+    #[test]
+    fn color_shortcut_conversion_preserves_cursor_outside_shortcut() {
+        for (initial, pos, expected, cursor) in [
+            ("X {red}(hi)", 0, "!X <span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>", 1),
+            ("{red}(hi) X", 11, "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span> X!", 5),
+        ] {
+            let mut model = cm("|");
+            model.set_content_from_html(&utf16(initial)).unwrap();
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16("!"),
+                    pos,
+                    pos,
+                    &colors(),
+                )
+                .unwrap();
+            assert_eq!(model.get_content_as_message_html().to_string(), expected);
+            assert_eq!(model.safe_selection(), (cursor, cursor));
+        }
+    }
+
+    #[test]
+    fn color_shortcuts_preserve_cursor_between_multiple_unicode_segments() {
+        let mut model = cm("|");
+        model
+            .set_content_from_html(&utf16("😀 {red}(one) {blue}(two)"))
+            .unwrap();
+        let pos = utf16("😀 {red}(one) ").len();
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("!"),
+                pos,
+                pos,
+                &colors(),
+            )
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "😀 <span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">one</span> !<span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">two</span>");
+        let cursor = utf16("😀 one !").len();
+        assert_eq!(model.safe_selection(), (cursor, cursor));
+    }
+
+    #[test]
+    fn incomplete_or_invalid_color_shortcuts_remain_text() {
+        for initial in ["{red}()", "{unknown}(x)", "{#12345g}(x)"] {
+            let mut model = cm("|");
+            model.set_content_from_html(&utf16(initial)).unwrap();
+            let pos = model.state.dom.text_len();
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16("!"),
+                    pos,
+                    pos,
+                    &colors(),
+                )
+                .unwrap();
+            assert_eq!(
+                model.get_content_as_message_html().to_string(),
+                format!("{initial}!")
+            );
+        }
+    }
+
+    #[test]
+    fn existing_shortcuts_in_links_and_code_are_not_converted() {
+        for html in [
+            "<a href=\"https://example.org\">{red}(text)</a> x",
+            "<code>{red}(text)</code> x",
+            "<pre><code>{red}(text)</code></pre><p>x</p>",
+        ] {
+            let mut model = cm("|");
+            model.set_content_from_html(&utf16(html)).unwrap();
+            let pos = model.state.dom.text_len();
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16("!"),
+                    pos,
+                    pos,
+                    &colors(),
+                )
+                .unwrap();
+            assert!(model
+                .get_content_as_plain_text()
+                .to_string()
+                .contains("{red}(text)"));
+            assert!(!model
+                .get_content_as_message_html()
+                .to_string()
+                .contains("data-mx-color"));
+        }
     }
 
     #[test]
