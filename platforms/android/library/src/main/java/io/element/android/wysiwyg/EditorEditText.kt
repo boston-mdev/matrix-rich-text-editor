@@ -277,7 +277,14 @@ class EditorEditText : AppCompatEditText {
                 // which calls ViewCompat.performReceiveContent and fires the expected listeners.
                 val copiedString = clipBoardManager.primaryClip?.getItemAt(0)?.text
                     ?: return super.onTextContextMenuItem(id)
-                val result = viewModel.processInput(EditorInputAction.ReplaceText(copiedString))
+                val action = if (')' in copiedString) {
+                    val (start, end) = EditorIndexMapper.fromEditorToComposer(selectionStart, selectionEnd, editableText)
+                        ?: return false
+                    EditorInputAction.ReplaceTextWithColorShortcuts(start, end, copiedString)
+                } else {
+                    EditorInputAction.ReplaceText(copiedString)
+                }
+                val result = viewModel.processInput(action)
 
                 if (result is ReplaceText) {
                     setTextFromComposerUpdate(result.text)
@@ -444,6 +451,14 @@ class EditorEditText : AppCompatEditText {
         setTextFromComposerUpdate(result.text)
         setSelectionFromComposerUpdate(result.selection.first, result.selection.last)
         return true
+    }
+
+    /**
+     * Replace the named color shortcuts used when typing or pasting.
+     * Values must be `#RRGGBB`; invalid names or values throw [IllegalArgumentException].
+     */
+    fun setColorMaper(colors: Map<String, String>) {
+        viewModel.setColorMaper(colors)
     }
 
     /**

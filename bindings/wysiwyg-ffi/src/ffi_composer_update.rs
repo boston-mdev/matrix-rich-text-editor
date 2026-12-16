@@ -85,6 +85,25 @@ mod test {
     }
 
     #[test]
+    fn typing_color_shortcut_through_ffi() {
+        let model = Arc::new(ComposerModel::new());
+        model
+            .replace_text_in_with_color_shortcuts(
+                "{cyan}(hello)".to_owned(),
+                0,
+                0,
+                HashMap::from([("cyan".into(), "#79c7f6".into())]),
+            )
+            .unwrap();
+        assert_eq!(
+            model.get_content_as_message_html(),
+            "<span data-mx-color=\"#79c7f6\" style=\"color: #79c7f6;\">hello</span>"
+        );
+        model.undo();
+        assert_eq!(model.get_content_as_message_html(), "");
+    }
+
+    #[test]
     fn initial_menu_update_is_populated() {
         let model = Arc::new(ComposerModel::new());
         let update = model.replace_text(String::from(""));

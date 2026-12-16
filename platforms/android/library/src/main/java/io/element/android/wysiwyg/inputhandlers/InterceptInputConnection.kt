@@ -69,13 +69,18 @@ internal class InterceptInputConnection(
 
         return if (result is ComposerResult.ReplaceText) {
             beginBatchEdit()
+            val converted = ')' in text && result.text.length != editable.length - (end - start) + text.length
             val newStart = start.coerceIn(0, result.text.length)
             val newEnd = (newStart + text.length).coerceIn(newStart, result.text.length)
 
             replaceAll(charSequence = result.text, start = start, end = end, newEnd = newEnd)
             val editorSelectionIndex = editorIndex(result.selection.last, editable)
             setSelection(editorSelectionIndex, editorSelectionIndex)
-            setComposingRegion(newStart, newEnd)
+            if (converted) {
+                setComposingRegion(editorSelectionIndex, editorSelectionIndex)
+            } else {
+                setComposingRegion(newStart, newEnd)
+            }
             endBatchEdit()
             true
         } else {
@@ -134,7 +139,7 @@ internal class InterceptInputConnection(
                     var result = processInput(EditorInputAction.ReplaceTextIn(cEnd, cEnd, " "))
                     // Then replace text if needed
                     if (toAppend != actualPreviousText) {
-                        result = (processInput(EditorInputAction.ReplaceTextIn(cStart, cEnd, toAppend)) as? ComposerResult.ReplaceText)
+                        result = (processInput(replaceTextAction(cStart, cEnd, toAppend)) as? ComposerResult.ReplaceText)
                             ?.let { replaceResult ->
                                 // Fix selection to include whitespace at the end
                                 val prevSelection = replaceResult.selection
@@ -166,7 +171,7 @@ internal class InterceptInputConnection(
                     if (toAppend.isEmpty()) {
                         processInput(EditorInputAction.ReplaceText(""))
                     } else {
-                        processInput(EditorInputAction.ReplaceTextIn(cEnd, cEnd, toAppend))
+                        processInput(replaceTextAction(cEnd, cEnd, toAppend))
                     }
                 }
                 newText != null && actualPreviousText.startsWith(newText) -> {
@@ -182,7 +187,7 @@ internal class InterceptInputConnection(
                     val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(start, end, editable)
                         ?: error("Invalid indexes in composer $start, $end")
                     processInput(
-                        EditorInputAction.ReplaceTextIn(
+                        replaceTextAction(
                             cStart,
                             cEnd,
                             newText.toString()
@@ -192,6 +197,13 @@ internal class InterceptInputConnection(
             }
         }
     }
+
+    private fun replaceTextAction(start: UInt, end: UInt, text: CharSequence): EditorInputAction =
+        if (')' in text) {
+            EditorInputAction.ReplaceTextWithColorShortcuts(start, end, text)
+        } else {
+            EditorInputAction.ReplaceTextIn(start, end, text)
+        }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun onHardwareBackspaceKey(): Boolean {
@@ -343,13 +355,23 @@ internal class InterceptInputConnection(
         end: Int = editable.length,
         newEnd: Int = charSequence.length
     ) {
-        val clampedAfterCount = (newEnd.coerceAtMost(charSequence.length) - start).coerceAtLeast(0)
+        val oldText = editable.toString()
+        val newText = charSequence.toString()
+        val matchesEdit = start >= 0 && start <= end && end <= oldText.length &&
+            newEnd >= start && newEnd <= newText.length &&
+            oldText.length - end == newText.length - newEnd &&
+            oldText.regionMatches(0, newText, 0, start) &&
+            oldText.regionMatches(end, newText, newEnd, oldText.length - end)
+        // The composer may transform text before the input range, e.g. a color shortcut.
+        val changeStart = if (matchesEdit) start else 0
+        val beforeCount = if (matchesEdit) end - start else oldText.length
+        val afterCount = if (matchesEdit) newEnd - start else newText.length
         textWatcher.runInEditor {
-            notifyBeforeTextChanged(editable, start, end - start, clampedAfterCount)
+            notifyBeforeTextChanged(editable, changeStart, beforeCount, afterCount)
             editable.removeFormattingSpans()
             editable.clear()
             editable.append(charSequence)
-            notifyOnTextChanged(editable, start, end - start, clampedAfterCount)
+            notifyOnTextChanged(editable, changeStart, beforeCount, afterCount)
             notifyAfterTextChanged(editable)
         }
     }

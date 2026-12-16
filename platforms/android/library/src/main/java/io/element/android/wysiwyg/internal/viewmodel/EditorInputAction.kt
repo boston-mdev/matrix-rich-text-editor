@@ -25,6 +25,8 @@ internal sealed interface EditorInputAction {
      */
     data class ReplaceTextIn(val start: UInt, val end: UInt, val value: CharSequence): EditorInputAction
 
+    data class ReplaceTextWithColorShortcuts(val start: UInt, val end: UInt, val value: CharSequence): EditorInputAction
+
     /**
      * Replaces the text of the current suggestion range with the provided [value] in plain text.
      */

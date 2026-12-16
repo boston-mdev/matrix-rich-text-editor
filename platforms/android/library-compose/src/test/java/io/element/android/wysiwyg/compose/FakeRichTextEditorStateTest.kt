@@ -26,6 +26,21 @@ import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 
 class FakeRichTextEditorStateTest {
+    @Test
+    fun `color mapper is configurable and invalid input is rejected`() = runTest {
+        moleculeFlow(RecompositionMode.Immediate) {
+            fakeRichTextEditorState()
+        }.test {
+            val state = awaitItem()
+            state.setColorMaper(mapOf("brand" to "#0dbd8b"))
+            assertThat(state.colorMaper, equalTo(mapOf("brand" to "#0dbd8b")))
+            state.setColorMaper(emptyMap())
+            assertThat(state.colorMaper, equalTo(emptyMap()))
+            val error = runCatching { state.setColorMaper(mapOf("bad" to "red")) }.exceptionOrNull()
+            assertThat(error is IllegalArgumentException, equalTo(true))
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `releasing an editor fails pending text color requests`() = runTest {

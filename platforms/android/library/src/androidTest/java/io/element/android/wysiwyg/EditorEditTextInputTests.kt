@@ -199,6 +199,71 @@ class EditorEditTextInputTests {
     }
 
     @Test
+    fun testTypingColorShortcut() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(ImeActions.commitText("{red}(hello"))
+            .perform(ImeActions.commitText(")"))
+            .check(matches(withText("hello")))
+            .perform(AnyViewAction { view ->
+                val editor = view as EditorEditText
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hello</span>",
+                    editor.getContentAsMessageHtml(),
+                )
+                Assert.assertEquals(5, editor.selectionEnd)
+                editor.undo()
+                Assert.assertEquals("{red}(hello", editor.text.toString())
+            })
+    }
+
+    @Test
+    fun testComposingColorShortcut() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("primary" to "#0dbd8b")) })
+            .perform(ImeActions.setComposingText("{primary}(hello)"))
+            .check(matches(withText("hello")))
+            .perform(ImeActions.commitText("!"))
+            .check(matches(withText("hello!")))
+    }
+
+    @Test
+    fun testColorMapperReplacesPreviousNames() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("custom" to "#123456")) })
+            .perform(ImeActions.commitText("{custom}(one)"))
+            .perform(AnyViewAction {
+                val editor = it as EditorEditText
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#123456\" style=\"color: #123456;\">one</span>",
+                    editor.getContentAsMessageHtml(),
+                )
+                editor.setHtml("")
+                editor.setColorMaper(mapOf("other" to "#abcdef"))
+            })
+            .perform(ImeActions.commitText("{custom}(two) {other}(three)"))
+            .perform(AnyViewAction { view ->
+                Assert.assertEquals(
+                    "{custom}(two) <span data-mx-color=\"#abcdef\" style=\"color: #abcdef;\">three</span>",
+                    (view as EditorEditText).getContentAsMessageHtml(),
+                )
+            })
+    }
+
+    @Test
+    fun testPasteColorShortcut() {
+        pasteFromClipboard(ClipData.newPlainText("text", "{#0DBD8B}(hello)"), false)
+        onView(withId(R.id.rich_text_edit_text))
+            .check(matches(withText("hello")))
+            .perform(AnyViewAction { view ->
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">hello</span>",
+                    (view as EditorEditText).getContentAsMessageHtml(),
+                )
+            })
+    }
+
+    @Test
     fun testImeSetComposingText() {
         onView(withId(R.id.rich_text_edit_text))
             .perform(ImeActions.setComposingText("Test"))

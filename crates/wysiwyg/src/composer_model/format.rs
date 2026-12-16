@@ -27,6 +27,7 @@ enum FormatSelectionType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextColorError {
     InvalidColor,
+    InvalidColorName,
     EmptySelection,
     UnsupportedSelection,
 }
@@ -35,6 +36,7 @@ impl std::fmt::Display for TextColorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::InvalidColor => "color must be a #RRGGBB hex value",
+            Self::InvalidColorName => "color name must be nonempty and contain no braces or line breaks",
             Self::EmptySelection => "text color requires a non-empty selection",
             Self::UnsupportedSelection => {
                 "text color cannot be applied to this selection"
@@ -566,7 +568,7 @@ where
         Self::path_contains_format_node(dom, &loc.node_handle, format).is_none()
     }
 
-    fn extend_format_in_multiple_nodes(
+    pub(crate) fn extend_format_in_multiple_nodes(
         &mut self,
         locations: Vec<&DomLocation>,
         format: &InlineFormatType,

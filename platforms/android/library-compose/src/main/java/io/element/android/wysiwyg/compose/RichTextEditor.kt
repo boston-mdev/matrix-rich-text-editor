@@ -189,6 +189,7 @@ private fun RealEditor(
                 }
 
                 applyDefaultStyle()
+                setColorMaper(state.colorMaper)
 
                 // Set initial HTML and selection based on the provided state
                 setHtml(state.internalHtml)
@@ -208,6 +209,12 @@ private fun RealEditor(
                                         completeTextColorAction(it.result) { setTextColor(it.color) }
                                     is ViewAction.ClearTextColor ->
                                         completeTextColorAction(it.result) { clearTextColor() }
+                                    is ViewAction.SetColorMaper ->
+                                        completeTextColorAction(it.result) {
+                                            setColorMaper(it.colors)
+                                            state.colorMaper = it.colors
+                                            true
+                                        }
                                     is ViewAction.ToggleList -> toggleList(it.ordered)
                                     is ViewAction.ToggleCodeBlock -> toggleCodeBlock()
                                     is ViewAction.ToggleQuote -> toggleQuote()
@@ -263,7 +270,7 @@ private fun completeTextColorAction(result: CompletableDeferred<Boolean>, action
             result.complete(action())
         } catch (error: Exception) {
             result.completeExceptionally(error)
-            if (error !is uniffi.wysiwyg_composer.TextColorException) throw error
+            if (error !is uniffi.wysiwyg_composer.TextColorException && error !is IllegalArgumentException) throw error
         }
     }
 }

@@ -13,6 +13,7 @@ use crate::{
     UnicodeString,
 };
 use std::cmp::min;
+use std::collections::HashMap;
 
 impl<S> ComposerModel<S>
 where
@@ -35,6 +36,153 @@ where
     ) -> ComposerUpdate<S> {
         self.push_state_to_history();
         self.do_replace_text_in(new_text, start, end)
+    }
+
+    /// Replace user input and convert completed color shortcuts in the input.
+    pub fn replace_text_in_with_color_shortcuts(
+        &mut self,
+        new_text: S,
+        start: usize,
+        end: usize,
+        color_mapper: &HashMap<String, String>,
+    ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
+        if color_mapper.keys().any(|name| {
+            name.is_empty() || name.contains(['{', '}', '\n', '\r'])
+        }) {
+            return Err(crate::TextColorError::InvalidColorName);
+        }
+        if color_mapper
+            .values()
+            .any(|color| !crate::format_type::valid_text_color(color))
+        {
+            return Err(crate::TextColorError::InvalidColor);
+        }
+        self.push_state_to_history();
+        let initial_update = self.do_replace_text_in(new_text, start, end);
+        let (_, cursor) = self.safe_selection();
+        let mut segments: Vec<(usize, String)> = Vec::new();
+        let range = self.state.dom.find_range(0, self.state.dom.text_len());
+        for leaf in range.leaves() {
+            if let DomNode::Text(text) =
+                self.state.dom.lookup_node(&leaf.node_handle)
+            {
+                let part = text.data().to_string();
+                if let Some((pos, previous)) = segments.last_mut() {
+                    if *pos + S::from(previous.as_str()).len() == leaf.position
+                    {
+                        previous.push_str(&part);
+                        continue;
+                    }
+                }
+                segments.push((leaf.position, part));
+            }
+        }
+        let mut shortcuts = Vec::new();
+        for (base, text) in segments {
+            for (open, _) in text.match_indices('{') {
+                let rest = &text[open + 1..];
+                let Some(close) = rest.find("}(") else {
+                    continue;
+                };
+                let name = &rest[..close];
+                let color = if crate::format_type::valid_text_color(name) {
+                    name
+                } else if let Some(color) = color_mapper.get(name) {
+                    color.as_str()
+                } else {
+                    continue;
+                };
+                let body_start = open + 1 + close + 2;
+                let mut depth = 1usize;
+                let mut body_end = None;
+                for (offset, ch) in text[body_start..].char_indices() {
+                    match ch {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                body_end = Some(body_start + offset);
+                                break;
+                            }
+                        }
+                        '\n' | '\r' => break,
+                        _ => {}
+                    }
+                }
+                let Some(body_end) = body_end else { continue };
+                if body_start == body_end {
+                    continue;
+                }
+                let position =
+                    |byte: usize| base + S::from(&text[..byte]).len();
+                let (begin, content, finish, after) = (
+                    position(open),
+                    position(body_start),
+                    position(body_end),
+                    position(body_end + 1),
+                );
+                if after <= start || after > cursor {
+                    continue;
+                }
+                let range = self.state.dom.find_range(begin, after);
+                let safe = range
+                    .leaves()
+                    .filter(|loc| loc.start_offset < loc.end_offset)
+                    .all(|loc| {
+                        matches!(
+                            self.state.dom.lookup_node(&loc.node_handle),
+                            DomNode::Text(_)
+                        ) && !loc.node_handle.with_ancestors().iter().any(
+                            |handle| {
+                                matches!(
+                                    self.state.dom.lookup_node(handle).kind(),
+                                    DomNodeKind::Link
+                                        | DomNodeKind::CodeBlock
+                                        | DomNodeKind::Formatting(
+                                            crate::InlineFormatType::InlineCode
+                                        )
+                                )
+                            },
+                        )
+                    });
+                if safe {
+                    shortcuts.push((
+                        begin,
+                        content,
+                        finish,
+                        after,
+                        color.to_ascii_lowercase(),
+                    ));
+                }
+            }
+        }
+        shortcuts.sort_by_key(|shortcut| shortcut.0);
+        if shortcuts.is_empty() {
+            return Ok(initial_update);
+        }
+        let mut cursor = cursor;
+        let mut boundary = usize::MAX;
+        for (begin, content, finish, after, color) in
+            shortcuts.into_iter().rev()
+        {
+            if after > boundary {
+                continue;
+            }
+            self.do_replace_text_in(S::default(), finish, after);
+            self.do_replace_text_in(S::default(), begin, content);
+            let content_end = begin + finish - content;
+            let range = self.state.dom.find_range(begin, content_end);
+            let leaves = range.leaves().collect();
+            self.extend_format_in_multiple_nodes(
+                leaves,
+                &crate::InlineFormatType::TextColor(color),
+            );
+            cursor -= (content - begin) + (after - finish);
+            boundary = begin;
+        }
+        self.state.start = Location::from(cursor);
+        self.state.end = self.state.start;
+        Ok(self.create_update_replace_all_with_menu_state())
     }
 
     pub fn replace_text_suggestion(
@@ -249,6 +397,153 @@ mod test {
         MenuState,
     };
     use strum::IntoEnumIterator;
+
+    fn colors() -> HashMap<String, String> {
+        HashMap::from([
+            ("red".into(), "#eb4e3b".into()),
+            ("blue".into(), "#238cf5".into()),
+        ])
+    }
+
+    #[test]
+    fn typing_and_pasting_color_shortcuts() {
+        let mut model = cm("|");
+        model.replace_text(utf16("😀 {red}(hello"));
+        let (pos, _) = model.safe_selection();
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16(")"),
+                pos,
+                pos,
+                &colors(),
+            )
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "😀 <span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hello</span>");
+        model.undo();
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "😀 {red}(hello"
+        );
+
+        let mut model = cm("|");
+        let update = model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{#0DBD8B}(x) {blue}(a(b)c)"),
+                0,
+                0,
+                &colors(),
+            )
+            .unwrap();
+        assert!(matches!(
+            update.menu_state,
+            MenuState::Update(MenuStateUpdate { ref action_states })
+                if action_states.get(&ComposerAction::Undo) == Some(&ActionState::Enabled)
+        ));
+        assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">x</span> <span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">a(b)c</span>");
+        model.undo();
+        assert_eq!(model.get_content_as_message_html().to_string(), "");
+    }
+
+    #[test]
+    fn shortcuts_preserve_unsupported_context_and_invalid_input() {
+        for html in [
+            "<a href=\"https://example.org\">{red}(text</a>",
+            "<code>{red}(text</code>",
+            "<pre><code>{red}(text</code></pre>",
+            "{unknown}(text",
+        ] {
+            let mut model = cm("|");
+            model.set_content_from_html(&utf16(html)).unwrap();
+            let pos = model.state.dom.text_len();
+            model.select(Location::from(pos), Location::from(pos));
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16(")"),
+                    pos,
+                    pos,
+                    &colors(),
+                )
+                .unwrap();
+            assert!(model
+                .get_content_as_plain_text()
+                .to_string()
+                .contains("(text)"));
+            assert!(!model
+                .get_content_as_message_html()
+                .to_string()
+                .contains("data-mx-color"));
+        }
+    }
+
+    #[test]
+    fn shortcut_names_and_preserving_other_formats() {
+        for (name, color) in [("custom", "#aabbcc"), ("red", "#eb4e3b")] {
+            let mut model = cm("|");
+            let input = format!("{{{name}}}(ok)");
+            let map = HashMap::from([(name.to_owned(), color.to_owned())]);
+            model
+                .replace_text_in_with_color_shortcuts(utf16(&input), 0, 0, &map)
+                .unwrap();
+            assert_eq!(model.get_content_as_message_html().to_string(), format!("<span data-mx-color=\"{color}\" style=\"color: {color};\">ok</span>"));
+        }
+
+        let mut model = cm("|");
+        model
+            .set_content_from_html(&utf16("{red}(<strong>bold</strong>"))
+            .unwrap();
+        let pos = model.state.dom.text_len();
+        model.select(Location::from(pos), Location::from(pos));
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16(")"),
+                pos,
+                pos,
+                &colors(),
+            )
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "<strong><span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">bold</span></strong>");
+        model.state.dom.assert_invariants();
+    }
+
+    #[test]
+    fn shortcut_mapper_is_validated_before_editing() {
+        let mut model = cm("|");
+        let map = HashMap::from([("bad".to_owned(), "red".to_owned())]);
+        assert!(matches!(
+            model.replace_text_in_with_color_shortcuts(
+                utf16("text"),
+                0,
+                0,
+                &map
+            ),
+            Err(crate::TextColorError::InvalidColor)
+        ));
+        assert_eq!(model.get_content_as_message_html().to_string(), "");
+        let map = HashMap::from([("}".to_owned(), "#ffffff".to_owned())]);
+        assert!(matches!(
+            model.replace_text_in_with_color_shortcuts(
+                utf16("text"),
+                0,
+                0,
+                &map
+            ),
+            Err(crate::TextColorError::InvalidColorName)
+        ));
+    }
+
+    #[test]
+    fn named_shortcuts_require_a_matching_map_entry() {
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{red}(text) {#AABBCC}(hex)"),
+                0,
+                0,
+                &HashMap::new(),
+            )
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "{red}(text) <span data-mx-color=\"#aabbcc\" style=\"color: #aabbcc;\">hex</span>");
+    }
 
     #[test]
     fn composer_update_contains_escaped_html() {

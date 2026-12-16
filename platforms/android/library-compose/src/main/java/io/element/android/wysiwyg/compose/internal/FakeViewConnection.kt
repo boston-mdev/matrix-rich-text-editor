@@ -15,6 +15,7 @@ import io.element.android.wysiwyg.compose.RichTextEditorState
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
@@ -34,7 +35,12 @@ internal fun FakeViewConnection(
     LaunchedEffect(Unit) {
         coroutineScope.launch {
             state.activeViewKey = "fake"
-            state.viewActions.collect(FakeViewActionCollector(state))
+            try {
+                state.viewActions.onStart { state.isReadyToProcessActions = true }
+                    .collect(FakeViewActionCollector(state))
+            } finally {
+                state.onRelease()
+            }
         }
     }
 
@@ -57,6 +63,10 @@ internal class FakeViewActionCollector(
             is ViewAction.ToggleInlineFormat -> toggleInlineFormat(value.inlineFormat)
             is ViewAction.SetTextColor -> value.result.complete(false)
             is ViewAction.ClearTextColor -> value.result.complete(false)
+            is ViewAction.SetColorMaper -> {
+                state.colorMaper = value.colors
+                value.result.complete(true)
+            }
             is ViewAction.ToggleList -> toggleList(value.ordered)
             ViewAction.ToggleQuote -> toggleQuote()
             ViewAction.Undo -> undo()

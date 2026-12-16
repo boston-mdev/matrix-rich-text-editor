@@ -115,6 +115,32 @@ internal class EditorViewModelTest {
     }
 
     @Test
+    fun `color shortcut input is passed to the composer`() {
+        val colors = mutableMapOf("red" to "#eb4e3b")
+        viewModel.setColorMaper(colors)
+        colors["red"] = "#000000"
+        val expected = mapOf("red" to "#eb4e3b")
+        every { composer.instance.replaceTextInWithColorShortcuts("{red}(hi)", 1u, 2u, expected) } returns composerStateUpdate
+
+        val result = viewModel.processInput(EditorInputAction.ReplaceTextWithColorShortcuts(1u, 2u, "{red}(hi)"))
+
+        verify { composer.instance.replaceTextInWithColorShortcuts("{red}(hi)", 1u, 2u, expected) }
+        assertThat(result, equalTo(replaceTextResult))
+    }
+
+    @Test
+    fun `color mapper replaces entries and rejects invalid input`() {
+        viewModel.setColorMaper(mapOf("red" to "#ff0000"))
+        viewModel.setColorMaper(mapOf("brand" to "#0dbd8b"))
+        val error = runCatching { viewModel.setColorMaper(mapOf("bad" to "red")) }.exceptionOrNull()
+        assertThat(error is IllegalArgumentException, equalTo(true))
+        val expected = mapOf("brand" to "#0dbd8b")
+        every { composer.instance.replaceTextInWithColorShortcuts(")", 0u, 0u, expected) } returns composerStateUpdate
+        viewModel.processInput(EditorInputAction.ReplaceTextWithColorShortcuts(0u, 0u, ")"))
+        verify { composer.instance.replaceTextInWithColorShortcuts(")", 0u, 0u, expected) }
+    }
+
+    @Test
     fun `when process insert paragraph action, it returns a text update`() {
         composer.givenEnterResult(composerStateUpdate)
 

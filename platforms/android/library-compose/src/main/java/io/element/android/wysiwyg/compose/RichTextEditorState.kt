@@ -62,6 +62,7 @@ class RichTextEditorState(
     private val _viewActions = MutableSharedFlow<ViewAction>(extraBufferCapacity = 10)
     internal val viewActions: SharedFlow<ViewAction> = _viewActions
     private val pendingTextColors = mutableSetOf<CompletableDeferred<Boolean>>()
+    internal var colorMaper: Map<String, String> = emptyMap()
 
     /**
      * Toggle inline formatting on the current selection.
@@ -99,6 +100,21 @@ class RichTextEditorState(
      */
     suspend fun clearTextColor(): Boolean {
         return processTextColorAction { ViewAction.ClearTextColor(it) }
+    }
+
+    /**
+     * Replace the named color shortcuts used when typing or pasting.
+     * Values must be `#RRGGBB`; invalid names or values throw [IllegalArgumentException].
+     */
+    suspend fun setColorMaper(colors: Map<String, String>) {
+        val copy = colors.toMap()
+        require(copy.keys.all { it.isNotEmpty() && it.none { char -> char in "{}\n\r" } }) {
+            "Color names must not be empty or contain braces or line breaks"
+        }
+        require(copy.values.all { it.matches(Regex("#[0-9a-fA-F]{6}")) }) {
+            "Colors must use #RRGGBB"
+        }
+        processTextColorAction { ViewAction.SetColorMaper(copy, it) }
     }
 
     private suspend fun processTextColorAction(
@@ -389,13 +405,16 @@ fun rememberRichTextEditorState(
 
 object RichTextEditorStateSaver : Saver<RichTextEditorState, SavedState> {
     override fun restore(value: SavedState): RichTextEditorState {
-        return RichTextEditorState(initialHtml = value.initialHtml, initialSelection = value.selection)
+        return RichTextEditorState(initialHtml = value.initialHtml, initialSelection = value.selection).also {
+            it.colorMaper = value.colorMaper
+        }
     }
 
     override fun SaverScope.save(value: RichTextEditorState): SavedState {
         return SavedState(
             initialHtml = value.internalHtml,
             selection = value.selection,
+            colorMaper = value.colorMaper,
         )
     }
 }
@@ -404,4 +423,5 @@ object RichTextEditorStateSaver : Saver<RichTextEditorState, SavedState> {
 data class SavedState(
     val initialHtml: String,
     val selection: Pair<Int, Int>,
+    val colorMaper: Map<String, String> = emptyMap(),
 ): Parcelable

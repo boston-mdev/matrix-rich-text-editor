@@ -30,6 +30,18 @@ Text colors are serialized as
 `messageMarkdown` uses the custom format `{#rrggbb}(text)` for colors.
 This format is for message output; `setMarkdown()` does not parse it.
 
+When typing or pasting, `{#rrggbb}(text)` becomes colored text. Named
+shortcuts can be configured on either View or Compose:
+
+```kotlin
+editorEditText.setColorMaper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
+richTextEditorState.setColorMaper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
+```
+
+The map is initially empty and each call replaces it. Invalid names or values
+throw `IllegalArgumentException`. Unknown names and shortcuts inside links or
+code remain text.
+
 `clearTextColor()` also exists on `EditorEditText`. It returns `false` if no
 colors could be removed, and throws `TextColorException` for an empty
 selection. Unusual nested block structures that cannot be changed safely are

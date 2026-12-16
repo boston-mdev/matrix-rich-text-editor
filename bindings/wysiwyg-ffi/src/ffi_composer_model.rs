@@ -25,6 +25,7 @@ pub struct ComposerModel {
 #[derive(Debug, uniffi::Error)]
 pub enum TextColorError {
     InvalidColor,
+    InvalidColorName,
     EmptySelection,
     UnsupportedSelection,
 }
@@ -33,6 +34,7 @@ impl std::fmt::Display for TextColorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::InvalidColor => "color must be a #RRGGBB hex value",
+            Self::InvalidColorName => "color name must be nonempty and contain no braces or line breaks",
             Self::EmptySelection => "text color requires a non-empty selection",
             Self::UnsupportedSelection => {
                 "text color cannot be applied to this selection"
@@ -47,6 +49,7 @@ impl From<wysiwyg::TextColorError> for TextColorError {
     fn from(error: wysiwyg::TextColorError) -> Self {
         match error {
             wysiwyg::TextColorError::InvalidColor => Self::InvalidColor,
+            wysiwyg::TextColorError::InvalidColorName => Self::InvalidColorName,
             wysiwyg::TextColorError::EmptySelection => Self::EmptySelection,
             wysiwyg::TextColorError::UnsupportedSelection => {
                 Self::UnsupportedSelection
@@ -181,6 +184,26 @@ impl ComposerModel {
                 end,
             ),
         ))
+    }
+
+    pub fn replace_text_in_with_color_shortcuts(
+        self: &Arc<Self>,
+        new_text: String,
+        start: u32,
+        end: u32,
+        color_mapper: HashMap<String, String>,
+    ) -> Result<Arc<ComposerUpdate>, TextColorError> {
+        Ok(Arc::new(ComposerUpdate::from(
+            self.inner
+                .lock()
+                .unwrap()
+                .replace_text_in_with_color_shortcuts(
+                    Utf16String::from_str(&new_text),
+                    usize::try_from(start).unwrap(),
+                    usize::try_from(end).unwrap(),
+                    &color_mapper,
+                )?,
+        )))
     }
 
     pub fn replace_text_suggestion(

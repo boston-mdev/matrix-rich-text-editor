@@ -40,6 +40,17 @@ internal class EditorViewModel(
 
     var htmlConverter: HtmlConverter? = null
     private var composer: ComposerModelInterface? = provideComposer()
+    private var colorMaper: Map<String, String> = emptyMap()
+
+    fun setColorMaper(colors: Map<String, String>) {
+        require(colors.keys.all { it.isNotEmpty() && it.none { char -> char in "{}\n\r" } }) {
+            "Color names must not be empty or contain braces or line breaks"
+        }
+        require(colors.values.all { it.matches(Regex("#[0-9a-fA-F]{6}")) }) {
+            "Colors must use #RRGGBB"
+        }
+        colorMaper = colors.toMap()
+    }
 
     var rustErrorCollector: RustErrorCollector? = null
 
@@ -105,6 +116,9 @@ internal class EditorViewModel(
                         action.end
                     )
                 }
+
+                is EditorInputAction.ReplaceTextWithColorShortcuts ->
+                    composer?.replaceTextInWithColorShortcuts(action.value.toString(), action.start, action.end, colorMaper)
 
                 is EditorInputAction.ReplaceTextSuggestion -> replaceTextSuggestion(action)
                 is EditorInputAction.InsertParagraph -> composer?.enter()
