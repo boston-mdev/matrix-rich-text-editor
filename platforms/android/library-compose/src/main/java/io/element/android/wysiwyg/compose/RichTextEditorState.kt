@@ -104,17 +104,21 @@ class RichTextEditorState(
 
     /**
      * Replace the named color shortcuts used when typing or pasting.
+     * Names may contain spaces and are matched ignoring case. Names must be unique ignoring case.
      * Values must be `#RRGGBB`; invalid names or values throw [IllegalArgumentException].
      */
-    suspend fun setColorMaper(colors: Map<String, String>) {
+    suspend fun setColorMapper(colors: Map<String, String>) {
         val copy = colors.toMap()
         require(copy.keys.all { it.isNotEmpty() && it.none { char -> char in "{}\n\r" } }) {
             "Color names must not be empty or contain braces or line breaks"
         }
+        require(copy.keys.map { it.lowercase() }.toSet().size == copy.size) {
+            "Color names must be unique ignoring case"
+        }
         require(copy.values.all { it.matches(Regex("#[0-9a-fA-F]{6}")) }) {
             "Colors must use #RRGGBB"
         }
-        processTextColorAction { ViewAction.SetColorMaper(copy, it) }
+        processTextColorAction { ViewAction.SetColorMapper(copy, it) }
     }
 
     private suspend fun processTextColorAction(

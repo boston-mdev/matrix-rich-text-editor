@@ -32,12 +32,19 @@ class FakeRichTextEditorStateTest {
             fakeRichTextEditorState()
         }.test {
             val state = awaitItem()
-            state.setColorMaper(mapOf("brand" to "#0dbd8b"))
+            state.setColorMapper(mapOf("brand" to "#0dbd8b"))
             assertThat(state.colorMaper, equalTo(mapOf("brand" to "#0dbd8b")))
-            state.setColorMaper(emptyMap())
+            state.setColorMapper(emptyMap())
             assertThat(state.colorMaper, equalTo(emptyMap()))
-            val error = runCatching { state.setColorMaper(mapOf("bad" to "red")) }.exceptionOrNull()
+            val error = runCatching { state.setColorMapper(mapOf("bad" to "red")) }.exceptionOrNull()
             assertThat(error is IllegalArgumentException, equalTo(true))
+            val colors = mapOf("Xanh dương" to "#238cf5")
+            state.setColorMapper(colors)
+            val duplicate = runCatching {
+                state.setColorMapper(mapOf("Xanh dương" to "#238cf5", "XANH DƯƠNG" to "#0dbd8b"))
+            }.exceptionOrNull()
+            assertThat(duplicate is IllegalArgumentException, equalTo(true))
+            assertThat(state.colorMaper, equalTo(colors))
         }
     }
 

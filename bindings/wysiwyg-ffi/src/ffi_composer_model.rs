@@ -34,7 +34,7 @@ impl std::fmt::Display for TextColorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::InvalidColor => "color must be a #RRGGBB hex value",
-            Self::InvalidColorName => "color name must be nonempty and contain no braces or line breaks",
+            Self::InvalidColorName => "color names must be nonempty, contain no braces or line breaks, and be unique ignoring case",
             Self::EmptySelection => "text color requires a non-empty selection",
             Self::UnsupportedSelection => {
                 "text color cannot be applied to this selection"

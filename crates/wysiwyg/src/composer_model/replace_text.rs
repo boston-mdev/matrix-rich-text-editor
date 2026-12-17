@@ -57,6 +57,15 @@ where
         {
             return Err(crate::TextColorError::InvalidColor);
         }
+        let mut normalized_colors = HashMap::with_capacity(color_mapper.len());
+        for (name, color) in color_mapper {
+            if normalized_colors
+                .insert(name.to_lowercase(), color)
+                .is_some()
+            {
+                return Err(crate::TextColorError::InvalidColorName);
+            }
+        }
         self.push_state_to_history();
         let initial_update = self.do_replace_text_in(new_text, start, end);
         let (_, cursor) = self.safe_selection();
@@ -87,7 +96,9 @@ where
                 let name = &rest[..close];
                 let color = if crate::format_type::valid_text_color(name) {
                     name
-                } else if let Some(color) = color_mapper.get(name) {
+                } else if let Some(color) =
+                    normalized_colors.get(&name.to_lowercase())
+                {
                     color.as_str()
                 } else {
                     continue;
@@ -688,6 +699,38 @@ mod test {
     }
 
     #[test]
+    fn named_shortcuts_ignore_case_and_allow_spaces() {
+        let map = HashMap::from([
+            ("Xanh dương".to_owned(), "#238cf5".to_owned()),
+            ("XANH NGỌC".to_owned(), "#0dbd8b".to_owned()),
+        ]);
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{xANH DƯƠNG}(biển) {xanh ngọc}(lá) {xanh duong}(plain) {#AABBCC}(hex)"),
+                0,
+                0,
+                &map,
+            )
+            .unwrap();
+        assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">biển</span> <span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">lá</span> {xanh duong}(plain) <span data-mx-color=\"#aabbcc\" style=\"color: #aabbcc;\">hex</span>");
+
+        let mut model = cm("|");
+        for ch in "{xANH DƯƠNG}(biển)".chars() {
+            let pos = model.safe_selection().1;
+            model
+                .replace_text_in_with_color_shortcuts(
+                    utf16(&ch.to_string()),
+                    pos,
+                    pos,
+                    &map,
+                )
+                .unwrap();
+        }
+        assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">biển</span>");
+    }
+
+    #[test]
     fn shortcut_mapper_is_validated_before_editing() {
         let mut model = cm("|");
         let map = HashMap::from([("bad".to_owned(), "red".to_owned())]);
@@ -711,6 +754,20 @@ mod test {
             ),
             Err(crate::TextColorError::InvalidColorName)
         ));
+        let map = HashMap::from([
+            ("Xanh dương".to_owned(), "#ffffff".to_owned()),
+            ("XANH DƯƠNG".to_owned(), "#000000".to_owned()),
+        ]);
+        assert!(matches!(
+            model.replace_text_in_with_color_shortcuts(
+                utf16("text"),
+                0,
+                0,
+                &map
+            ),
+            Err(crate::TextColorError::InvalidColorName)
+        ));
+        assert_eq!(model.get_content_as_message_html().to_string(), "");
     }
 
     #[test]

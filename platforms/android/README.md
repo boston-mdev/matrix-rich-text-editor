@@ -36,13 +36,15 @@ the editor become colored text, even if the last character entered is not `)`. A
 configured on either View or Compose:
 
 ```kotlin
-editorEditText.setColorMaper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
-richTextEditorState.setColorMaper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
+editorEditText.setColorMapper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
+richTextEditorState.setColorMapper(mapOf("primary" to "#0dbd8b", "red" to "#eb4e3b"))
 ```
 
-The map is initially empty and each call replaces it. Invalid names or values
-throw `IllegalArgumentException`. Unknown names and shortcuts inside links or
-code remain text.
+Names may contain spaces and are matched ignoring case: with `"Xanh dương"` in
+the map, `{xANH DƯƠNG}(text)` is recognized. Names must be unique ignoring
+case. The map is initially empty and each call replaces it. Invalid names or
+values throw `IllegalArgumentException`. Unknown names and shortcuts inside
+links or code remain text.
 
 `clearTextColor()` also exists on `EditorEditText`. It returns `false` if no
 colors could be removed, and throws `TextColorException` for an empty

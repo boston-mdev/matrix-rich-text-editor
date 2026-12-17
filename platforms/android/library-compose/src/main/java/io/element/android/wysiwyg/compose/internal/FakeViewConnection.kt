@@ -63,7 +63,7 @@ internal class FakeViewActionCollector(
             is ViewAction.ToggleInlineFormat -> toggleInlineFormat(value.inlineFormat)
             is ViewAction.SetTextColor -> value.result.complete(false)
             is ViewAction.ClearTextColor -> value.result.complete(false)
-            is ViewAction.SetColorMaper -> {
+            is ViewAction.SetColorMapper -> {
                 state.colorMaper = value.colors
                 value.result.complete(true)
             }

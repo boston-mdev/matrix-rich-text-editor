@@ -201,7 +201,7 @@ class EditorEditTextInputTests {
     @Test
     fun testTypingColorShortcut() {
         onView(withId(R.id.rich_text_edit_text))
-            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("red" to "#eb4e3b")) })
             .perform(ImeActions.commitText("{red}(hello"))
             .perform(ImeActions.commitText(")"))
             .check(matches(withText("hello")))
@@ -220,7 +220,7 @@ class EditorEditTextInputTests {
     @Test
     fun testComposingColorShortcut() {
         onView(withId(R.id.rich_text_edit_text))
-            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("primary" to "#0dbd8b")) })
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("primary" to "#0dbd8b")) })
             .perform(ImeActions.setComposingText("{primary}(hello)"))
             .check(matches(withText("hello")))
             .perform(ImeActions.commitText("!"))
@@ -230,7 +230,7 @@ class EditorEditTextInputTests {
     @Test
     fun testTypingInsideEmptyColorShortcut() {
         onView(withId(R.id.rich_text_edit_text))
-            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("red" to "#eb4e3b")) })
             .perform(ImeActions.commitText("{red}()"))
             .perform(AnyViewAction { (it as EditorEditText).setSelection(6) })
             .perform(ImeActions.setComposingText("h"))
@@ -249,7 +249,7 @@ class EditorEditTextInputTests {
     @Test
     fun testColorMapperReplacesPreviousNames() {
         onView(withId(R.id.rich_text_edit_text))
-            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("custom" to "#123456")) })
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("custom" to "#123456")) })
             .perform(ImeActions.commitText("{custom}(one)"))
             .perform(AnyViewAction {
                 val editor = it as EditorEditText
@@ -258,12 +258,27 @@ class EditorEditTextInputTests {
                     editor.getContentAsMessageHtml(),
                 )
                 editor.setHtml("")
-                editor.setColorMaper(mapOf("other" to "#abcdef"))
+                editor.setColorMapper(mapOf("other" to "#abcdef"))
             })
             .perform(ImeActions.commitText("{custom}(two) {other}(three)"))
             .perform(AnyViewAction { view ->
                 Assert.assertEquals(
                     "{custom}(two) <span data-mx-color=\"#abcdef\" style=\"color: #abcdef;\">three</span>",
+                    (view as EditorEditText).getContentAsMessageHtml(),
+                )
+            })
+    }
+
+    @Test
+    fun testColorShortcutWithSpacedCaseInsensitiveName() {
+        onView(withId(R.id.rich_text_edit_text))
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("Xanh dương" to "#238cf5")) })
+            .perform(ImeActions.commitText("{xANH"))
+            .perform(ImeActions.commitText(" "))
+            .perform(ImeActions.commitText("DƯƠNG}(biển)"))
+            .perform(AnyViewAction { view ->
+                Assert.assertEquals(
+                    "<span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">biển</span>",
                     (view as EditorEditText).getContentAsMessageHtml(),
                 )
             })
@@ -285,7 +300,7 @@ class EditorEditTextInputTests {
     @Test
     fun testPastingInsideEmptyColorShortcut() {
         onView(withId(R.id.rich_text_edit_text))
-            .perform(AnyViewAction { (it as EditorEditText).setColorMaper(mapOf("red" to "#eb4e3b")) })
+            .perform(AnyViewAction { (it as EditorEditText).setColorMapper(mapOf("red" to "#eb4e3b")) })
             .perform(ImeActions.commitText("{red}()"))
             .perform(AnyViewAction { (it as EditorEditText).setSelection(6) })
         pasteFromClipboard(ClipData.newPlainText("text", "hi"), false)

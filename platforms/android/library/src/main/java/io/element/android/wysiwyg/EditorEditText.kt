@@ -451,10 +451,11 @@ class EditorEditText : AppCompatEditText {
 
     /**
      * Replace the named color shortcuts used when typing or pasting.
+     * Names may contain spaces and are matched ignoring case. Names must be unique ignoring case.
      * Values must be `#RRGGBB`; invalid names or values throw [IllegalArgumentException].
      */
-    fun setColorMaper(colors: Map<String, String>) {
-        viewModel.setColorMaper(colors)
+    fun setColorMapper(colors: Map<String, String>) {
+        viewModel.setColorMapper(colors)
     }
 
     /**

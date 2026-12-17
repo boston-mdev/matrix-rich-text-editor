@@ -42,9 +42,12 @@ internal class EditorViewModel(
     private var composer: ComposerModelInterface? = provideComposer()
     private var colorMaper: Map<String, String> = emptyMap()
 
-    fun setColorMaper(colors: Map<String, String>) {
+    fun setColorMapper(colors: Map<String, String>) {
         require(colors.keys.all { it.isNotEmpty() && it.none { char -> char in "{}\n\r" } }) {
             "Color names must not be empty or contain braces or line breaks"
+        }
+        require(colors.keys.map { it.lowercase() }.toSet().size == colors.size) {
+            "Color names must be unique ignoring case"
         }
         require(colors.values.all { it.matches(Regex("#[0-9a-fA-F]{6}")) }) {
             "Colors must use #RRGGBB"

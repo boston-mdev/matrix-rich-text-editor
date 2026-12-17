@@ -189,7 +189,7 @@ private fun RealEditor(
                 }
 
                 applyDefaultStyle()
-                setColorMaper(state.colorMaper)
+                setColorMapper(state.colorMaper)
 
                 // Set initial HTML and selection based on the provided state
                 setHtml(state.internalHtml)
@@ -209,9 +209,9 @@ private fun RealEditor(
                                         completeTextColorAction(it.result) { setTextColor(it.color) }
                                     is ViewAction.ClearTextColor ->
                                         completeTextColorAction(it.result) { clearTextColor() }
-                                    is ViewAction.SetColorMaper ->
+                                    is ViewAction.SetColorMapper ->
                                         completeTextColorAction(it.result) {
-                                            setColorMaper(it.colors)
+                                            setColorMapper(it.colors)
                                             state.colorMaper = it.colors
                                             true
                                         }

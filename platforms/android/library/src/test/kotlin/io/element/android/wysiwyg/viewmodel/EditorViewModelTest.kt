@@ -117,7 +117,7 @@ internal class EditorViewModelTest {
     @Test
     fun `color shortcut input is passed to the composer`() {
         val colors = mutableMapOf("red" to "#eb4e3b")
-        viewModel.setColorMaper(colors)
+        viewModel.setColorMapper(colors)
         colors["red"] = "#000000"
         val expected = mapOf("red" to "#eb4e3b")
         every { composer.instance.replaceTextInWithColorShortcuts("{red}(hi)", 1u, 2u, expected) } returns composerStateUpdate
@@ -130,14 +130,27 @@ internal class EditorViewModelTest {
 
     @Test
     fun `color mapper replaces entries and rejects invalid input`() {
-        viewModel.setColorMaper(mapOf("red" to "#ff0000"))
-        viewModel.setColorMaper(mapOf("brand" to "#0dbd8b"))
-        val error = runCatching { viewModel.setColorMaper(mapOf("bad" to "red")) }.exceptionOrNull()
+        viewModel.setColorMapper(mapOf("red" to "#ff0000"))
+        viewModel.setColorMapper(mapOf("brand" to "#0dbd8b"))
+        val error = runCatching { viewModel.setColorMapper(mapOf("bad" to "red")) }.exceptionOrNull()
         assertThat(error is IllegalArgumentException, equalTo(true))
         val expected = mapOf("brand" to "#0dbd8b")
         every { composer.instance.replaceTextInWithColorShortcuts(")", 0u, 0u, expected) } returns composerStateUpdate
         viewModel.processInput(EditorInputAction.ReplaceTextWithColorShortcuts(0u, 0u, ")"))
         verify { composer.instance.replaceTextInWithColorShortcuts(")", 0u, 0u, expected) }
+    }
+
+    @Test
+    fun `color mapper accepts spaced names but rejects case insensitive duplicates`() {
+        val colors = mapOf("Xanh dương" to "#238cf5", "Xanh ngọc" to "#0dbd8b")
+        viewModel.setColorMapper(colors)
+        val error = runCatching {
+            viewModel.setColorMapper(mapOf("Xanh dương" to "#238cf5", "XANH DƯƠNG" to "#0dbd8b"))
+        }.exceptionOrNull()
+        assertThat(error is IllegalArgumentException, equalTo(true))
+        every { composer.instance.replaceTextInWithColorShortcuts("x", 0u, 0u, colors) } returns composerStateUpdate
+        viewModel.processInput(EditorInputAction.ReplaceTextWithColorShortcuts(0u, 0u, "x"))
+        verify { composer.instance.replaceTextInWithColorShortcuts("x", 0u, 0u, colors) }
     }
 
     @Test
