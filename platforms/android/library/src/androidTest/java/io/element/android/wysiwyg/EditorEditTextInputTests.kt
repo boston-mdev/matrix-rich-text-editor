@@ -16,6 +16,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.text.Editable
 import android.text.Spannable
+import android.text.TextPaint
 import android.text.style.BulletSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
@@ -408,7 +409,10 @@ class EditorEditTextInputTests {
             .perform(ImeActions.setSelection(2, 6))
             .perform(EditorActions.setLink("https://element.io"))
             .check(matches(TextViewMatcher {
-                it.editableText.getSpans<LinkSpan>().isNotEmpty()
+                val link = it.editableText.getSpans<LinkSpan>().singleOrNull() ?: return@TextViewMatcher false
+                val paint = TextPaint().apply { linkColor = it.linkTextColors.defaultColor }
+                link.updateDrawState(paint)
+                paint.isUnderlineText && paint.color == it.linkTextColors.defaultColor
             }))
     }
 

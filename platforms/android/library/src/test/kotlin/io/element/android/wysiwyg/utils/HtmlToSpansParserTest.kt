@@ -62,6 +62,25 @@ class HtmlToSpansParserTest {
     }
 
     @Test
+    fun linksAreUnderlinedAndKeepLinkColorWithoutUnderliningColoredText() {
+        val html = """<a href="https://example.org">link</a>""" +
+            """<span data-mx-color="#0000ff">blue</span>""" +
+            """<u><a href="https://example.org">underlined</a></u>"""
+        for (isEditor in listOf(true, false)) {
+            val spanned = convertHtml(html, isEditor = isEditor)
+            val linkPaint = spanned.paintAt(0)
+            val bluePaint = spanned.paintAt(4)
+            val underlinedLinkPaint = spanned.paintAt(8)
+            assertThat(linkPaint.color, equalTo(Color.GREEN))
+            assertThat(linkPaint.isUnderlineText, equalTo(true))
+            assertThat(bluePaint.color, equalTo(Color.BLUE))
+            assertThat(bluePaint.isUnderlineText, equalTo(false))
+            assertThat(underlinedLinkPaint.color, equalTo(Color.GREEN))
+            assertThat(underlinedLinkPaint.isUnderlineText, equalTo(true))
+        }
+    }
+
+    @Test
     fun invalidSpanColorStillPreservesItsText() {
         val spanned = convertHtml("""<span data-mx-color="invalid">kept</span>""")
         assertThat(spanned.toString(), equalTo("kept"))
@@ -80,10 +99,12 @@ class HtmlToSpansParserTest {
         assertThat(convertHtml("<span>text</span>").toString(), equalTo("text"))
     }
 
-    private fun Spanned.foregroundColorAt(index: Int): Int {
+    private fun Spanned.foregroundColorAt(index: Int): Int = paintAt(index).color
+
+    private fun Spanned.paintAt(index: Int): TextPaint {
         val paint = TextPaint().apply { linkColor = Color.GREEN }
         getSpans(index, index + 1, CharacterStyle::class.java).forEach { it.updateDrawState(paint) }
-        return paint.color
+        return paint
     }
 
     @Test
