@@ -137,11 +137,7 @@ internal class InterceptInputConnection(
                         ?: error("Invalid indexes in composer $start, $end")
                     // First add whitespace
                     var result = processInput(
-                        if (toAppend == actualPreviousText) {
-                            EditorInputAction.ReplaceTextWithColorShortcuts(cEnd, cEnd, " ")
-                        } else {
-                            EditorInputAction.ReplaceTextIn(cEnd, cEnd, " ")
-                        }
+                        EditorInputAction.ReplaceTextWithColorShortcuts(cEnd, cEnd, " ")
                     )
                     // Then replace text if needed
                     if (toAppend != actualPreviousText) {

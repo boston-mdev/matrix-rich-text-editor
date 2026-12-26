@@ -31,12 +31,40 @@ impl<S> ComposerModel<S>
 where
     S: UnicodeString,
 {
+    fn clear_colors_on_spaces(&mut self, text: &str, start: usize) -> bool {
+        let mut offset = 0;
+        let mut spaces = Vec::new();
+        for ch in text.chars() {
+            let char_text = ch.to_string();
+            let char_len = S::from(char_text.as_str()).len();
+            if ch == ' ' {
+                spaces.push((start + offset, start + offset + char_len));
+            }
+            offset += char_len;
+        }
+        spaces.into_iter().rev().fold(
+            false,
+            |cleared, (space_start, space_end)| {
+                self.do_clear_text_color_in(space_start, space_end, false)
+                    || cleared
+            },
+        )
+    }
+
     /// Replaces text in the current selection with new_text.
     /// Treats its input as plain text, so any HTML code will show up in
     /// the document (i.e. it will be escaped).
     pub fn replace_text(&mut self, new_text: S) -> ComposerUpdate<S> {
         self.push_state_to_history();
-        self.do_replace_text(new_text)
+        let text = new_text.to_string();
+        let (start, _) = self.safe_selection();
+        let update = self.do_replace_text(new_text);
+        let color_cleared = self.clear_colors_on_spaces(&text, start);
+        if color_cleared {
+            self.create_update_replace_all()
+        } else {
+            update
+        }
     }
 
     /// Replaces text in the an arbitrary start..end range with new_text.
@@ -79,7 +107,9 @@ where
             }
         }
         self.push_state_to_history();
+        let text = new_text.to_string();
         let initial_update = self.do_replace_text_in(new_text, start, end);
+        let color_cleared = self.clear_colors_on_spaces(&text, start);
         let (_, cursor) = self.safe_selection();
         let mut segments: Vec<(usize, String)> = Vec::new();
         let range = self.state.dom.find_range(0, self.state.dom.text_len());
@@ -178,7 +208,11 @@ where
         }
         shortcuts.sort_by_key(|shortcut| shortcut.0);
         if shortcuts.is_empty() {
-            return Ok(initial_update);
+            return Ok(if color_cleared {
+                self.create_update_replace_all()
+            } else {
+                initial_update
+            });
         }
         let mut removed_ranges = Vec::with_capacity(shortcuts.len() * 2);
         for (begin, content, finish, after, _) in &shortcuts {
@@ -200,13 +234,19 @@ where
                     continue;
                 }
 
-                let color = shortcuts
-                    .iter()
-                    .filter(|(_, content, finish, _, _)| {
-                        *content <= start && start < *finish
-                    })
-                    .min_by_key(|(_, content, finish, _, _)| finish - content)
-                    .map(|shortcut| shortcut.4.clone());
+                let color = if ch == ' ' {
+                    None
+                } else {
+                    shortcuts
+                        .iter()
+                        .filter(|(_, content, finish, _, _)| {
+                            *content <= start && start < *finish
+                        })
+                        .min_by_key(|(_, content, finish, _, _)| {
+                            finish - content
+                        })
+                        .map(|shortcut| shortcut.4.clone())
+                };
                 let mapped_start = translate_position(start, &removed_ranges);
                 let mapped_end = translate_position(end, &removed_ranges);
                 match (run.take(), color) {
@@ -587,6 +627,68 @@ mod test {
             .replace_text_in_with_color_shortcuts(utf16("i"), 1, 1, &colors())
             .unwrap();
         assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">hi</span>");
+    }
+
+    #[test]
+    fn typing_space_clears_text_color_for_following_text() {
+        let mut model = cm("<span data-mx-color=\"#eb4e3b\">abc|</span>");
+        model.replace_text(utf16(" "));
+        model.replace_text(utf16("xyz"));
+
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">abc</span> xyz"
+        );
+
+        let mut model = cm("<span data-mx-color=\"#eb4e3b\">ab|cd</span>");
+        model.replace_text(utf16(" "));
+        model.replace_text(utf16("xyz"));
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">ab</span> xyz<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">cd</span>"
+        );
+
+        let mut model = cm("<span data-mx-color=\"#eb4e3b\">abc|</span>");
+        let (start, end) = model.safe_selection();
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16(" "),
+                start,
+                end,
+                &colors(),
+            )
+            .unwrap();
+        let (start, end) = model.safe_selection();
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("xyz"),
+                start,
+                end,
+                &colors(),
+            )
+            .unwrap();
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">abc</span> xyz"
+        );
+    }
+
+    #[test]
+    fn shortcut_spaces_are_uncolored_without_splitting_the_shortcut() {
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{red}(abc xyz)"),
+                0,
+                0,
+                &colors(),
+            )
+            .unwrap();
+
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">abc</span> <span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">xyz</span>"
+        );
     }
 
     #[test]

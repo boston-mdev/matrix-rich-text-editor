@@ -59,6 +59,39 @@ class InterceptInputConnectionTest {
         assertChange("hello", 5, "hello)", 6, 5, 0, 1)
     }
 
+    @Test
+    fun `autocorrected whitespace uses color shortcut replacement`() {
+        val editText = EditText(RuntimeEnvironment.getApplication())
+        editText.setText("abc")
+        Selection.setSelection(editText.editableText, 3)
+        val viewModel = mockk<EditorViewModel>()
+        every { viewModel.processInput(any()) } returns
+            ComposerResult.ReplaceText("Abc ", 4..4)
+        val connection = InterceptInputConnection(
+            editText.onCreateInputConnection(EditorInfo()),
+            editText,
+            viewModel,
+            EditorTextWatcher(),
+        )
+
+        connection.setComposingRegion(0, 3)
+        assertTrue(connection.commitText("Abc ", 1))
+
+        verify {
+            viewModel.processInput(
+                EditorInputAction.ReplaceTextWithColorShortcuts(3u, 3u, " ")
+            )
+        }
+        verify {
+            viewModel.processInput(
+                EditorInputAction.ReplaceTextWithColorShortcuts(0u, 3u, "Abc")
+            )
+        }
+        verify(exactly = 0) {
+            viewModel.processInput(EditorInputAction.ReplaceTextIn(3u, 3u, " "))
+        }
+    }
+
     private fun assertChange(
         before: String,
         cursor: Int,

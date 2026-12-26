@@ -122,9 +122,36 @@ where
             return Ok(ComposerUpdate::keep());
         }
 
+        if !self.do_clear_text_color_in(start, end, true) {
+            return Ok(ComposerUpdate::keep());
+        }
+        Ok(self.create_update_replace_all())
+    }
+
+    pub(crate) fn do_clear_text_color_in(
+        &mut self,
+        start: usize,
+        end: usize,
+        push_to_history: bool,
+    ) -> bool {
+        if start == end {
+            return false;
+        }
         let range = self.state.dom.find_range(start, end);
-        let leaves: HashMap<_, _> = range
-            .leaves()
+        let selected_leaves: Vec<_> = range.leaves().collect();
+        let has_color = selected_leaves.iter().any(|location| {
+            location.node_handle.with_ancestors().iter().any(|handle| {
+                matches!(
+                    self.state.dom.lookup_node(handle).kind(),
+                    DomNodeKind::Formatting(InlineFormatType::TextColor(_))
+                )
+            })
+        });
+        if !has_color {
+            return false;
+        }
+        let leaves: HashMap<_, _> = selected_leaves
+            .into_iter()
             .map(|location| (location.node_handle.clone(), location))
             .collect();
         let ancestors: HashSet<_> =
@@ -136,11 +163,13 @@ where
             None,
         );
         if !changed {
-            return Ok(ComposerUpdate::keep());
+            return false;
         }
-        self.push_state_to_history();
+        if push_to_history {
+            self.push_state_to_history();
+        }
         self.state.dom = Dom::new(children);
-        Ok(self.create_update_replace_all())
+        true
     }
 
     fn clear_colors_in_node(
