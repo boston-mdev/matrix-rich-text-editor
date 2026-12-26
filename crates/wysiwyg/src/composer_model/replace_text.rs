@@ -15,6 +15,18 @@ use crate::{
 use std::cmp::min;
 use std::collections::HashMap;
 
+fn translate_position(
+    position: usize,
+    removed_ranges: &[(usize, usize)],
+) -> usize {
+    position
+        - removed_ranges
+            .iter()
+            .filter(|(_, end)| *end <= position)
+            .map(|(start, end)| end - start)
+            .sum::<usize>()
+}
+
 impl<S> ComposerModel<S>
 where
     S: UnicodeString,
@@ -87,7 +99,7 @@ where
             }
         }
         let mut shortcuts = Vec::new();
-        for (base, text) in segments {
+        for (base, text) in &segments {
             for (open, _) in text.match_indices('{') {
                 let rest = &text[open + 1..];
                 let Some(close) = rest.find("}(") else {
@@ -125,7 +137,7 @@ where
                     continue;
                 }
                 let position =
-                    |byte: usize| base + S::from(&text[..byte]).len();
+                    |byte: usize| *base + S::from(&text[..byte]).len();
                 let (begin, content, finish, after) = (
                     position(open),
                     position(body_start),
@@ -168,33 +180,74 @@ where
         if shortcuts.is_empty() {
             return Ok(initial_update);
         }
-        let mut cursor = cursor;
-        let mut boundary = usize::MAX;
-        for (begin, content, finish, after, color) in
-            shortcuts.into_iter().rev()
-        {
-            if after > boundary {
-                continue;
-            }
-            let adjust_cursor = |cursor: usize, start: usize, end: usize| {
-                if cursor <= start {
-                    cursor
-                } else {
-                    cursor - (cursor.min(end) - start)
+        let mut removed_ranges = Vec::with_capacity(shortcuts.len() * 2);
+        for (begin, content, finish, after, _) in &shortcuts {
+            removed_ranges.push((*begin, *content));
+            removed_ranges.push((*finish, *after));
+        }
+        removed_ranges.sort_by_key(|range| range.0);
+
+        let mut color_runs = Vec::new();
+        for (base, text) in &segments {
+            let mut run: Option<(usize, usize, String)> = None;
+            for (byte, ch) in text.char_indices() {
+                let start = *base + S::from(&text[..byte]).len();
+                let char_text = ch.to_string();
+                let end = start + S::from(char_text.as_str()).len();
+                if removed_ranges.iter().any(|(removed_start, removed_end)| {
+                    *removed_start <= start && start < *removed_end
+                }) {
+                    continue;
                 }
-            };
-            self.do_replace_text_in(S::default(), finish, after);
-            cursor = adjust_cursor(cursor, finish, after);
-            self.do_replace_text_in(S::default(), begin, content);
-            cursor = adjust_cursor(cursor, begin, content);
-            let content_end = begin + finish - content;
-            let range = self.state.dom.find_range(begin, content_end);
+
+                let color = shortcuts
+                    .iter()
+                    .filter(|(_, content, finish, _, _)| {
+                        *content <= start && start < *finish
+                    })
+                    .min_by_key(|(_, content, finish, _, _)| finish - content)
+                    .map(|shortcut| shortcut.4.clone());
+                let mapped_start = translate_position(start, &removed_ranges);
+                let mapped_end = translate_position(end, &removed_ranges);
+                match (run.take(), color) {
+                    (Some((run_start, run_end, run_color)), Some(color))
+                        if run_end == mapped_start && run_color == color =>
+                    {
+                        run = Some((run_start, mapped_end, run_color));
+                    }
+                    (previous, color) => {
+                        if let Some(previous) = previous {
+                            color_runs.push(previous);
+                        }
+                        run = color
+                            .map(|color| (mapped_start, mapped_end, color));
+                    }
+                }
+            }
+            if let Some(run) = run {
+                color_runs.push(run);
+            }
+        }
+
+        let adjust_cursor = |cursor: usize, start: usize, end: usize| {
+            if cursor <= start {
+                cursor
+            } else {
+                cursor - (cursor.min(end) - start)
+            }
+        };
+        let mut cursor = cursor;
+        for (start, end) in removed_ranges.iter().rev() {
+            self.do_replace_text_in(S::default(), *start, *end);
+            cursor = adjust_cursor(cursor, *start, *end);
+        }
+        for (start, end, color) in color_runs {
+            let range = self.state.dom.find_range(start, end);
             let leaves = range.leaves().collect();
             self.extend_format_in_multiple_nodes(
                 leaves,
                 &crate::InlineFormatType::TextColor(color),
             );
-            boundary = begin;
         }
         self.state.start = Location::from(cursor);
         self.state.end = self.state.start;
@@ -458,6 +511,44 @@ mod test {
         assert_eq!(model.get_content_as_message_html().to_string(), "<span data-mx-color=\"#0dbd8b\" style=\"color: #0dbd8b;\">x</span> <span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">a(b)c</span>");
         model.undo();
         assert_eq!(model.get_content_as_message_html().to_string(), "");
+    }
+
+    #[test]
+    fn nested_color_shortcuts_are_flattened() {
+        let mut model = cm("|");
+        let color_map = HashMap::from([
+            ("red".to_owned(), "#eb4e3b".to_owned()),
+            ("green".to_owned(), "#00ff00".to_owned()),
+            ("yellow".to_owned(), "#ffff00".to_owned()),
+            ("blue".to_owned(), "#238cf5".to_owned()),
+        ]);
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{red}({green}({yellow}(123)a)b)c"),
+                0,
+                0,
+                &color_map,
+            )
+            .unwrap();
+
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#ffff00\" style=\"color: #ffff00;\">123</span><span data-mx-color=\"#00ff00\" style=\"color: #00ff00;\">a</span><span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">b</span>c"
+        );
+
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("{#eb4e3b}(fdf)jd{#238cf5}(sl{#64c564}(k)){#64c564}(fd)"),
+                0,
+                0,
+                &color_map,
+            )
+            .unwrap();
+        assert_eq!(
+            model.get_content_as_message_html().to_string(),
+            "<span data-mx-color=\"#eb4e3b\" style=\"color: #eb4e3b;\">fdf</span>jd<span data-mx-color=\"#238cf5\" style=\"color: #238cf5;\">sl</span><span data-mx-color=\"#64c564\" style=\"color: #64c564;\">kfd</span>"
+        );
     }
 
     #[test]
