@@ -11,6 +11,7 @@ package io.element.android.wysiwyg.view
 import android.graphics.drawable.Drawable
 import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
+import androidx.annotation.Dimension
 import androidx.annotation.Px
 import io.element.android.wysiwyg.EditorEditText
 
@@ -22,6 +23,7 @@ import io.element.android.wysiwyg.EditorEditText
  * @property codeBlock A custom style for code blocks.
  * @property inlineCode A custom style for inline code.
  * @property pill A custom style for pills.
+ * @property quote A custom style for block quotes.
  */
 data class StyleConfig(
     val bulletList: BulletListStyleConfig,
@@ -31,6 +33,23 @@ data class StyleConfig(
     val codeBlock: CodeBlockStyleConfig,
 
     val pill: PillStyleConfig,
+
+    val quote: QuoteStyleConfig = QuoteStyleConfig(),
+)
+
+/**
+ * Style configuration for quotes.
+ *
+ * @property indicatorColor The color of the quote indicator.
+ * @property indicatorWidth The width of the quote indicator, in dp.
+ * @property indicatorPadding The spacing between the indicator and text, in dp.
+ * @property margin The margin before the indicator, in dp.
+ */
+data class QuoteStyleConfig(
+    @ColorInt val indicatorColor: Int = 0xC0A0A0A0.toInt(),
+    @Dimension(unit = Dimension.DP) val indicatorWidth: Float = 4f,
+    @Dimension(unit = Dimension.DP) val indicatorPadding: Float = 6f,
+    @Dimension(unit = Dimension.DP) val margin: Float = 10f,
 )
 
 /**

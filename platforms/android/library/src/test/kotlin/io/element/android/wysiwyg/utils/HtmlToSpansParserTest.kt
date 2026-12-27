@@ -17,7 +17,10 @@ import io.element.android.wysiwyg.display.MentionDisplayHandler
 import io.element.android.wysiwyg.display.TextDisplay
 import io.element.android.wysiwyg.test.fakes.createFakeStyleConfig
 import io.element.android.wysiwyg.test.utils.dumpSpans
+import io.element.android.wysiwyg.view.QuoteStyleConfig
+import io.element.android.wysiwyg.view.StyleConfig
 import io.element.android.wysiwyg.view.spans.OrderedListSpan
+import io.element.android.wysiwyg.view.spans.QuoteSpan
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
@@ -29,6 +32,29 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class HtmlToSpansParserTest {
+    @Test
+    fun quoteUsesConfiguredStyle() {
+        val quoteStyle = QuoteStyleConfig(
+            indicatorColor = Color.RED,
+            indicatorWidth = 3f,
+            indicatorPadding = 5f,
+            margin = 7f,
+        )
+        val spanned = convertHtml(
+            html = "<blockquote>quote</blockquote>",
+            styleConfig = createFakeStyleConfig().copy(quote = quoteStyle),
+        )
+        val quoteSpan =
+            spanned.getSpans(0, spanned.length, QuoteSpan::class.java).single()
+        val density =
+            RuntimeEnvironment.getApplication().resources.displayMetrics.density
+
+        assertThat(
+            quoteSpan.getLeadingMargin(true),
+            equalTo(((7f + 3f + 5f) * density).toInt()),
+        )
+    }
+
     @Test
     fun spanColorSurvivesSanitizationWithoutAllowingOtherAttributes() {
         val dom = HtmlToDomParser.document(
@@ -547,9 +573,9 @@ class HtmlToSpansParserTest {
         html: String,
         isEditor: Boolean = true,
         mentionDisplayHandler: MentionDisplayHandler? = null,
+        styleConfig: StyleConfig = createFakeStyleConfig(),
     ): Spanned {
         val app = RuntimeEnvironment.getApplication()
-        val styleConfig = createFakeStyleConfig()
         return HtmlToSpansParser(
             resourcesHelper = AndroidResourcesHelper(context = app),
             dom = HtmlToDomParser.document(html),

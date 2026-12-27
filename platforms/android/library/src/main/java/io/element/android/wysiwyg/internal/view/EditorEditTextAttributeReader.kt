@@ -20,6 +20,7 @@ import io.element.android.wysiwyg.view.BulletListStyleConfig
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
 import io.element.android.wysiwyg.view.PillStyleConfig
+import io.element.android.wysiwyg.view.QuoteStyleConfig
 import io.element.android.wysiwyg.view.StyleConfig
 
 internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeSet?) {
@@ -32,6 +33,7 @@ internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeS
             0,
             R.style.EditorEditText
         )
+        val density = context.resources.displayMetrics.density
         styleConfig = StyleConfig(
             bulletList = BulletListStyleConfig(
                 bulletGapWidth = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_bulletGap),
@@ -55,7 +57,13 @@ internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeS
             ),
             pill = PillStyleConfig(
                 backgroundColor = typedArray.getColorOrThrow(R.styleable.EditorEditText_pillBackgroundColor),
-            )
+            ),
+            quote = QuoteStyleConfig(
+                indicatorColor = typedArray.getColorOrThrow(R.styleable.EditorEditText_quoteIndicatorColor),
+                indicatorWidth = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteIndicatorWidth) / density,
+                indicatorPadding = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteIndicatorPadding) / density,
+                margin = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteMargin) / density,
+            ),
         )
         typedArray.recycle()
     }

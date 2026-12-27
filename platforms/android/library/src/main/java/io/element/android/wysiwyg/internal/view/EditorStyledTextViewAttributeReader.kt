@@ -10,16 +10,20 @@ package io.element.android.wysiwyg.internal.view
 
 import android.content.Context
 import android.util.AttributeSet
+import androidx.core.content.res.getColorOrThrow
 import androidx.core.content.res.getDimensionPixelSizeOrThrow
+import androidx.core.content.res.getDimensionOrThrow
 import androidx.core.content.res.getDrawableOrThrow
 import androidx.core.content.res.getFloatOrThrow
 import io.element.android.wysiwyg.R
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
+import io.element.android.wysiwyg.view.QuoteStyleConfig
 
 internal class EditorStyledTextViewAttributeReader(context: Context, attrs: AttributeSet?) {
     internal val inlineCodeStyleConfig: InlineCodeStyleConfig
     internal val codeBlockStyleConfig: CodeBlockStyleConfig
+    internal val quoteStyleConfig: QuoteStyleConfig
 
     init {
         val typedArray = context.theme.obtainStyledAttributes(
@@ -28,6 +32,7 @@ internal class EditorStyledTextViewAttributeReader(context: Context, attrs: Attr
             0,
             R.style.EditorStyledTextView
         )
+        val density = context.resources.displayMetrics.density
         inlineCodeStyleConfig = InlineCodeStyleConfig(
             horizontalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_inlineCodeHorizontalPadding),
             verticalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_inlineCodeVerticalPadding),
@@ -42,6 +47,12 @@ internal class EditorStyledTextViewAttributeReader(context: Context, attrs: Attr
             verticalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_codeBlockVerticalPadding),
             relativeTextSize = typedArray.getFloatOrThrow(R.styleable.EditorStyledTextView_codeBlockRelativeTextSize),
             backgroundDrawable = typedArray.getDrawableOrThrow(R.styleable.EditorStyledTextView_codeBlockBackgroundDrawable),
+        )
+        quoteStyleConfig = QuoteStyleConfig(
+            indicatorColor = typedArray.getColorOrThrow(R.styleable.EditorStyledTextView_quoteIndicatorColor),
+            indicatorWidth = typedArray.getDimensionOrThrow(R.styleable.EditorStyledTextView_quoteIndicatorWidth) / density,
+            indicatorPadding = typedArray.getDimensionOrThrow(R.styleable.EditorStyledTextView_quoteIndicatorPadding) / density,
+            margin = typedArray.getDimensionOrThrow(R.styleable.EditorStyledTextView_quoteMargin) / density,
         )
         typedArray.recycle()
     }

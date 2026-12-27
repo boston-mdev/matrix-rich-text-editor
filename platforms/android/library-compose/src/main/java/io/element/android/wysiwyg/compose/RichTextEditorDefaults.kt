@@ -58,6 +58,7 @@ object RichTextEditorDefaults {
      * @param text A custom style for text displayed in the editor.
      * @param cursor A custom style for the cursor for API 29 and above.
      * @param link A custom style for links.
+     * @param quote A custom style for block quotes.
      */
     @Composable
     fun style(
@@ -68,6 +69,7 @@ object RichTextEditorDefaults {
         text: TextStyle = textStyle(),
         cursor: CursorStyle = cursorStyle(),
         link: LinkStyle = linkStyle(),
+        quote: QuoteStyle = quoteStyle(),
     ): RichTextEditorStyle = RichTextEditorStyle(
         bulletList = bulletList,
         codeBlock = codeBlock,
@@ -76,6 +78,27 @@ object RichTextEditorDefaults {
         text = text,
         cursor = cursor,
         link = link,
+        quote = quote,
+    )
+
+    /**
+     * Creates the default quote style.
+     *
+     * @param indicatorColor The color of the quote indicator.
+     * @param indicatorWidth The width of the quote indicator.
+     * @param indicatorPadding The spacing between the indicator and text.
+     * @param margin The margin before the indicator.
+     */
+    fun quoteStyle(
+        indicatorColor: Color = Color(0xC0A0A0A0),
+        indicatorWidth: Dp = 4.dp,
+        indicatorPadding: Dp = 6.dp,
+        margin: Dp = 10.dp,
+    ) = QuoteStyle(
+        indicatorColor = indicatorColor,
+        indicatorWidth = indicatorWidth,
+        indicatorPadding = indicatorPadding,
+        margin = margin,
     )
 
     /**

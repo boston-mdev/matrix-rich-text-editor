@@ -14,6 +14,10 @@
     <attr name="inlineCodeMultiLineBgRight" format="reference" />
     <attr name="inlineCodeRelativeTextSize" format="float" />
     <attr name="pillBackgroundColor" format="color" />
+    <attr name="quoteIndicatorColor" format="color" />
+    <attr name="quoteIndicatorWidth" format="dimension" />
+    <attr name="quoteIndicatorPadding" format="dimension" />
+    <attr name="quoteMargin" format="dimension" />
 
     <declare-styleable name="EditorEditText">
         <attr name="bulletGap" />
@@ -30,6 +34,10 @@
         <attr name="inlineCodeMultiLineBgRight" />
         <attr name="inlineCodeRelativeTextSize" />
         <attr name="pillBackgroundColor" />
+        <attr name="quoteIndicatorColor" />
+        <attr name="quoteIndicatorWidth" />
+        <attr name="quoteIndicatorPadding" />
+        <attr name="quoteMargin" />
     </declare-styleable>
 
     <declare-styleable name="EditorStyledTextView">
@@ -45,5 +53,9 @@
         <attr name="inlineCodeMultiLineBgRight" />
         <attr name="inlineCodeRelativeTextSize" />
         <attr name="pillBackgroundColor" />
+        <attr name="quoteIndicatorColor" />
+        <attr name="quoteIndicatorWidth" />
+        <attr name="quoteIndicatorPadding" />
+        <attr name="quoteMargin" />
     </declare-styleable>
 </resources>

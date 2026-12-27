@@ -222,11 +222,12 @@ internal class HtmlToSpansParser(
         val start = this.length
         inSpansWithFlags(
             QuoteSpan(
-                // TODO provide these values from the style config
-                indicatorColor = 0xC0A0A0A0.toInt(),
-                indicatorWidth = 4.dpToPx().toInt(),
-                indicatorPadding = 6.dpToPx().toInt(),
-                margin = 10.dpToPx().toInt(),
+                indicatorColor = styleConfig.quote.indicatorColor,
+                indicatorWidth =
+                    styleConfig.quote.indicatorWidth.dpToPx().toInt(),
+                indicatorPadding =
+                    styleConfig.quote.indicatorPadding.dpToPx().toInt(),
+                margin = styleConfig.quote.margin.dpToPx().toInt(),
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)
             flags = Spanned.SPAN_INCLUSIVE_EXCLUSIVE or (1 shl Spanned.SPAN_PRIORITY_SHIFT)
@@ -400,6 +401,10 @@ internal class HtmlToSpansParser(
 
     private fun Int.dpToPx(): Float {
         return resourcesHelper.dpToPx(this)
+    }
+
+    private fun Float.dpToPx(): Float {
+        return this * resourcesHelper.getDisplayMetrics().density
     }
 
     private fun Editable.addAtRoomSpans() {

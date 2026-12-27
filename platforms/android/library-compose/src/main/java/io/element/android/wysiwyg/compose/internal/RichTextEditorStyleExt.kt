@@ -31,6 +31,7 @@ import io.element.android.wysiwyg.compose.BulletListStyle
 import io.element.android.wysiwyg.compose.CodeBlockStyle
 import io.element.android.wysiwyg.compose.InlineCodeStyle
 import io.element.android.wysiwyg.compose.PillStyle
+import io.element.android.wysiwyg.compose.QuoteStyle
 import io.element.android.wysiwyg.compose.R
 import io.element.android.wysiwyg.compose.RichTextEditorStyle
 import io.element.android.wysiwyg.compose.TextStyle
@@ -38,6 +39,7 @@ import io.element.android.wysiwyg.view.BulletListStyleConfig
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
 import io.element.android.wysiwyg.view.PillStyleConfig
+import io.element.android.wysiwyg.view.QuoteStyleConfig
 import io.element.android.wysiwyg.view.StyleConfig
 import kotlin.math.roundToInt
 
@@ -79,6 +81,7 @@ internal fun RichTextEditorStyle.toStyleConfig(context: Context): StyleConfig = 
     inlineCode = inlineCode.toStyleConfig(context),
     codeBlock = codeBlock.toStyleConfig(context),
     pill = pill.toStyleConfig(),
+    quote = quote.toStyleConfig(),
 )
 
 internal fun BulletListStyle.toStyleConfig(context: Context): BulletListStyleConfig =
@@ -114,6 +117,13 @@ internal fun CodeBlockStyle.toStyleConfig(context: Context): CodeBlockStyleConfi
 
 internal fun PillStyle.toStyleConfig(): PillStyleConfig = PillStyleConfig(
     backgroundColor = backgroundColor.toArgb(),
+)
+
+internal fun QuoteStyle.toStyleConfig(): QuoteStyleConfig = QuoteStyleConfig(
+    indicatorColor = indicatorColor.toArgb(),
+    indicatorWidth = indicatorWidth.value,
+    indicatorPadding = indicatorPadding.value,
+    margin = margin.value,
 )
 
 @Composable

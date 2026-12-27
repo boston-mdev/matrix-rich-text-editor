@@ -71,6 +71,52 @@ In the View API, use `selectedTextColorsChangedListener` for the same updates.
 Regenerate the Android UniFFI bindings after changing the Rust FFI with
 `:library:generateDebugKotlinBindings` and `:library:generateReleaseKotlinBindings`.
 
+### Quote style
+
+The quote indicator and its spacing can be customized for both View and Compose:
+
+```kotlin
+editorEditText.updateStyle(
+    editorEditText.styleConfig.copy(
+        quote = QuoteStyleConfig(
+            indicatorColor = Color.RED,
+            indicatorWidth = 2f,
+            indicatorPadding = 2f,
+            margin = 4f,
+        ),
+    ),
+    mentionDisplayHandler = editorEditText.mentionDisplayHandler,
+)
+
+val style = RichTextEditorDefaults.style(
+    quote = RichTextEditorDefaults.quoteStyle(
+        indicatorColor = Color.Red,
+        indicatorWidth = 2.dp,
+        indicatorPadding = 2.dp,
+        margin = 4.dp,
+    ),
+)
+```
+
+`QuoteStyleConfig` dimensions are in dp. The content indent is the sum of the
+margin, indicator width, and indicator padding.
+For XML-based Views, set `quoteIndicatorColor`, `quoteIndicatorWidth`,
+`quoteIndicatorPadding`, and `quoteMargin` in the style used by the editor:
+
+```xml
+<style name="AppEditorEditText" parent="EditorEditText">
+    <item name="quoteIndicatorColor">#FFFF0000</item>
+    <item name="quoteIndicatorWidth">2dp</item>
+    <item name="quoteIndicatorPadding">2dp</item>
+    <item name="quoteMargin">4dp</item>
+</style>
+
+<io.element.android.wysiwyg.EditorEditText
+    style="@style/AppEditorEditText"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" />
+```
+
 ## Examples
 
 There are two example apps that show how to build an app using this library:

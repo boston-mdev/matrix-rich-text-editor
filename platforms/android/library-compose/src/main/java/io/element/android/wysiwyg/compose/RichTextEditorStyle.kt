@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 data class RichTextEditorStyle(
@@ -31,6 +32,14 @@ data class RichTextEditorStyle(
     val text: TextStyle,
     val cursor: CursorStyle,
     val link: LinkStyle,
+    val quote: QuoteStyle = QuoteStyle(),
+)
+
+data class QuoteStyle(
+    val indicatorColor: Color = Color(0xC0A0A0A0),
+    val indicatorWidth: Dp = 4.dp,
+    val indicatorPadding: Dp = 6.dp,
+    val margin: Dp = 10.dp,
 )
 
 data class BulletListStyle(
