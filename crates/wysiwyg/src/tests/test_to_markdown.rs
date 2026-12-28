@@ -68,6 +68,22 @@ def"#,
 }
 
 #[test]
+fn multiline_quote_prefixes_each_line() {
+    assert_to_message_md_no_roundtrip(
+        "<blockquote><p>line 1<br />line 2</p></blockquote>",
+        "> line 1\n> line 2",
+    );
+}
+
+#[test]
+fn adjacent_quotes_have_no_blank_line_between_them() {
+    assert_to_message_md_no_roundtrip(
+        "<blockquote><p>first</p></blockquote><blockquote><p>second</p></blockquote>",
+        "> first\n> second",
+    );
+}
+
+#[test]
 fn text_with_italic() {
     assert_to_message_md("<em>abc</em>", "*abc*");
     assert_to_message_md("abc <em>def</em> ghi", "abc *def* ghi");

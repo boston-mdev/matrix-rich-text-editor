@@ -17,7 +17,14 @@
     <attr name="quoteIndicatorColor" format="color" />
     <attr name="quoteIndicatorWidth" format="dimension" />
     <attr name="quoteIndicatorPadding" format="dimension" />
-    <attr name="quoteMargin" format="dimension" />
+    <attr name="quoteMarginLeft" format="dimension" />
+    <attr name="quoteMarginRight" format="dimension" />
+    <attr name="quoteMarginTop" format="dimension" />
+    <attr name="quoteMarginBottom" format="dimension" />
+    <attr name="quotePaddingLeft" format="dimension" />
+    <attr name="quotePaddingTop" format="dimension" />
+    <attr name="quotePaddingRight" format="dimension" />
+    <attr name="quotePaddingBottom" format="dimension" />
     <attr name="quoteBackgroundColor" format="color" />
     <attr name="quoteCornerRadius" format="dimension" />
     <attr name="quoteIsTailIcon" format="boolean" />
@@ -41,7 +48,14 @@
         <attr name="quoteIndicatorColor" />
         <attr name="quoteIndicatorWidth" />
         <attr name="quoteIndicatorPadding" />
-        <attr name="quoteMargin" />
+        <attr name="quoteMarginLeft" />
+        <attr name="quoteMarginRight" />
+        <attr name="quoteMarginTop" />
+        <attr name="quoteMarginBottom" />
+        <attr name="quotePaddingLeft" />
+        <attr name="quotePaddingTop" />
+        <attr name="quotePaddingRight" />
+        <attr name="quotePaddingBottom" />
         <attr name="quoteBackgroundColor" />
         <attr name="quoteCornerRadius" />
         <attr name="quoteIsTailIcon" />
@@ -64,7 +78,14 @@
         <attr name="quoteIndicatorColor" />
         <attr name="quoteIndicatorWidth" />
         <attr name="quoteIndicatorPadding" />
-        <attr name="quoteMargin" />
+        <attr name="quoteMarginLeft" />
+        <attr name="quoteMarginRight" />
+        <attr name="quoteMarginTop" />
+        <attr name="quoteMarginBottom" />
+        <attr name="quotePaddingLeft" />
+        <attr name="quotePaddingTop" />
+        <attr name="quotePaddingRight" />
+        <attr name="quotePaddingBottom" />
         <attr name="quoteBackgroundColor" />
         <attr name="quoteCornerRadius" />
         <attr name="quoteIsTailIcon" />

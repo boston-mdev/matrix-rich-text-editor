@@ -87,7 +87,14 @@ object RichTextEditorDefaults {
      * @param indicatorColor The color of the quote indicator.
      * @param indicatorWidth The width of the quote indicator.
      * @param indicatorPadding The spacing between the indicator and text.
-     * @param margin The margin before the indicator.
+     * @param marginLeft The margin on the left (leading side) of the quote.
+     * @param marginRight The margin on the right (trailing side) of the quote.
+     * @param marginTop The margin above the quote.
+     * @param marginBottom The margin below the quote.
+     * @param paddingLeft The padding between the indicator and the text.
+     * @param paddingTop The padding above the first line of text.
+     * @param paddingRight The padding to the right of the text, it doesn't change how the text wraps.
+     * @param paddingBottom The padding below the last line of text.
      * @param backgroundColor The background color of the quote.
      * @param cornerRadius The background corner radius.
      * @param isTailIcon Whether to draw a quotation mark at the top right.
@@ -97,7 +104,14 @@ object RichTextEditorDefaults {
         indicatorColor: Color = Color(0xC0A0A0A0),
         indicatorWidth: Dp = 4.dp,
         indicatorPadding: Dp = 6.dp,
-        margin: Dp = 10.dp,
+        marginLeft: Dp = 0.dp,
+        marginRight: Dp = 0.dp,
+        marginTop: Dp = 0.dp,
+        marginBottom: Dp = 0.dp,
+        paddingLeft: Dp = 0.dp,
+        paddingTop: Dp = 4.dp,
+        paddingRight: Dp = 20.dp,
+        paddingBottom: Dp = 4.dp,
         backgroundColor: Color = Color.Transparent,
         cornerRadius: Dp = 0.dp,
         isTailIcon: Boolean = false,
@@ -106,7 +120,14 @@ object RichTextEditorDefaults {
         indicatorColor = indicatorColor,
         indicatorWidth = indicatorWidth,
         indicatorPadding = indicatorPadding,
-        margin = margin,
+        marginLeft = marginLeft,
+        marginRight = marginRight,
+        marginTop = marginTop,
+        marginBottom = marginBottom,
+        paddingLeft = paddingLeft,
+        paddingTop = paddingTop,
+        paddingRight = paddingRight,
+        paddingBottom = paddingBottom,
         backgroundColor = backgroundColor,
         cornerRadius = cornerRadius,
         isTailIcon = isTailIcon,

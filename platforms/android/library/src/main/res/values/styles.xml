@@ -16,7 +16,14 @@
         <item name="quoteIndicatorColor">#C0A0A0A0</item>
         <item name="quoteIndicatorWidth">4dp</item>
         <item name="quoteIndicatorPadding">6dp</item>
-        <item name="quoteMargin">10dp</item>
+        <item name="quoteMarginLeft">0dp</item>
+        <item name="quoteMarginRight">0dp</item>
+        <item name="quoteMarginTop">0dp</item>
+        <item name="quoteMarginBottom">0dp</item>
+        <item name="quotePaddingLeft">0dp</item>
+        <item name="quotePaddingTop">4dp</item>
+        <item name="quotePaddingRight">20dp</item>
+        <item name="quotePaddingBottom">4dp</item>
         <item name="quoteBackgroundColor">@android:color/transparent</item>
         <item name="quoteCornerRadius">0dp</item>
         <item name="quoteIsTailIcon">false</item>

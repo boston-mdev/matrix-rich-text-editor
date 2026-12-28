@@ -242,7 +242,17 @@ internal class InterceptInputConnection(
                 }
             }
         }
-        return if (autoFormatQuote) autoFormatQuoteShortcut(result) else result
+        if (!autoFormatQuote) return result
+        if (newText?.contains('\n') == true) {
+            val replacement = result as? ComposerResult.ReplaceText ?: return result
+            val spannedText = replacement.text as? Spanned ?: return result
+            val insertedEnd = EditorIndexMapper.editorIndexFromComposer(
+                replacement.selection.last,
+                spannedText,
+            )
+            return autoFormatQuoteShortcuts(result, start, insertedEnd)
+        }
+        return autoFormatQuoteShortcut(result)
     }
 
     private fun autoFormatQuoteShortcut(result: ComposerResult?): ComposerResult? {
@@ -254,8 +264,71 @@ internal class InterceptInputConnection(
             replacement.selection.last,
             spannedText,
         )
+        return autoFormatQuoteShortcut(replacement, cursor)
+    }
+
+    internal fun autoFormatQuoteShortcuts(
+        result: ComposerResult?,
+        insertedStart: Int,
+        insertedEnd: Int,
+    ): ComposerResult? {
+        var replacement = result as? ComposerResult.ReplaceText ?: return result
+        val spannedText = replacement.text as? Spanned ?: return result
+        val originalCursor = EditorIndexMapper.editorIndexFromComposer(
+            replacement.selection.last,
+            spannedText,
+        )
         val text = spannedText.toString()
-        val shortcut = findQuoteShortcut(text, cursor) ?: return result
+        val shortcuts = mutableListOf<QuoteShortcut>()
+        var lineStart = 0
+        while (lineStart <= text.length) {
+            val lineEnd = text.indexOf('\n', lineStart).let { if (it == -1) text.length else it }
+            findQuoteShortcut(text, lineEnd)
+                ?.takeIf { it.markerStart >= insertedStart && it.contentEnd <= insertedEnd }
+                ?.let(shortcuts::add)
+            if (lineEnd == text.length) break
+            lineStart = lineEnd + 1
+        }
+        if (shortcuts.isEmpty()) return replacement
+
+        var removedCharacters = 0
+        for (shortcut in shortcuts.asReversed()) {
+            val previousLength = replacement.text.length
+            replacement = autoFormatQuoteShortcut(replacement, shortcut.lineEnd)
+                as? ComposerResult.ReplaceText
+                ?: return replacement
+            removedCharacters += previousLength - replacement.text.length
+        }
+
+        val finalCursor = (originalCursor - removedCharacters).coerceAtLeast(0)
+        val finalText = replacement.text as? Spanned ?: return replacement
+        val composerCursor = EditorIndexMapper.fromEditorToComposer(
+            finalCursor,
+            finalCursor,
+            finalText,
+        ) ?: return replacement
+        val selectionUpdate = withProcessor {
+            processInput(
+                EditorInputAction.UpdateSelection(
+                    composerCursor.first,
+                    composerCursor.second,
+                )
+            )
+        }
+        return if (selectionUpdate is ComposerResult.SelectionUpdated) {
+            replacement.copy(selection = selectionUpdate.selection)
+        } else {
+            replacement
+        }
+    }
+
+    private fun autoFormatQuoteShortcut(
+        replacement: ComposerResult.ReplaceText,
+        cursor: Int,
+    ): ComposerResult? {
+        val spannedText = replacement.text as? Spanned ?: return replacement
+        val text = spannedText.toString()
+        val shortcut = findQuoteShortcut(text, cursor) ?: return replacement
         if (
             spannedText.getSpans(
                 shortcut.lineStart,
@@ -263,24 +336,24 @@ internal class InterceptInputConnection(
                 QuoteSpan::class.java,
             ).isNotEmpty()
         ) {
-            return result
+            return replacement
         }
 
         val prefixRange = EditorIndexMapper.fromEditorToComposer(
             shortcut.lineStart,
             shortcut.contentStart,
             spannedText,
-        ) ?: return result
+        ) ?: return replacement
         val contentRange = EditorIndexMapper.fromEditorToComposer(
             shortcut.contentStart,
             shortcut.contentEnd,
             spannedText,
-        ) ?: return result
+        ) ?: return replacement
         val trailingRange = EditorIndexMapper.fromEditorToComposer(
             shortcut.contentEnd,
             shortcut.lineEnd,
             spannedText,
-        ) ?: return result
+        ) ?: return replacement
 
         var latestResult = replacement
         if (trailingRange.first != trailingRange.second) {
@@ -338,6 +411,7 @@ internal class InterceptInputConnection(
 
         return QuoteShortcut(
             lineStart = lineStart,
+            markerStart = markerStart,
             contentStart = contentStart,
             contentEnd = contentEnd,
             lineEnd = lineEnd,
@@ -346,6 +420,7 @@ internal class InterceptInputConnection(
 
     private data class QuoteShortcut(
         val lineStart: Int,
+        val markerStart: Int,
         val contentStart: Int,
         val contentEnd: Int,
         val lineEnd: Int,

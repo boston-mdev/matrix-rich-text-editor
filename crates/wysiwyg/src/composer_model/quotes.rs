@@ -72,6 +72,13 @@ where
         let start_handle = wrap_result.start_handle;
         let end_handle = wrap_result.end_handle;
 
+        let insert_at_handle = self
+            .state
+            .dom
+            .find_insert_handle_for_removed_start_block_node(
+                &start_handle,
+                &parent_handle,
+            );
         let mut subtree = self.state.dom.split_sub_tree_between(
             &start_handle,
             0,
@@ -80,11 +87,6 @@ where
             parent_handle.depth(),
         );
 
-        let insert_at_handle =
-            self.state.dom.find_insert_handle_for_extracted_block_node(
-                &start_handle,
-                &parent_handle,
-            );
         let subtree_root_kind = subtree.document_node().kind();
         let quote_node = if subtree_root_kind.is_block_kind()
             && subtree_root_kind != Generic
@@ -141,6 +143,8 @@ where
 #[cfg(test)]
 mod test {
     use crate::tests::testutils_composer_model::{cm, tx};
+    use crate::tests::testutils_conversion::utf16;
+    use std::collections::HashMap;
 
     #[test]
     fn apply_quote_to_empty_dom() {
@@ -154,6 +158,42 @@ mod test {
         let mut model = cm("Some text|");
         model.quote();
         assert_eq!(tx(&model), "<blockquote><p>Some text|</p></blockquote>")
+    }
+
+    #[test]
+    fn quote_pasted_lines_keeps_following_paragraphs_in_order() {
+        let text = "1.a\n2. b\n> 3.c\n> 4.d\n5.e\n6.f\n> 7. g\n> 8. h\n9. i";
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16(text),
+                0,
+                0,
+                &HashMap::new(),
+            )
+            .unwrap();
+
+        let mut lines: Vec<_> = text.lines().collect();
+        let mut line_starts = Vec::with_capacity(lines.len());
+        let mut position = 0;
+        for line in &lines {
+            line_starts.push(position);
+            position += line.len() + 1;
+        }
+        for (line, line_start) in lines.drain(..).zip(line_starts).rev() {
+            if !line.starts_with("> ") {
+                continue;
+            }
+            model.delete_in(line_start, line_start + 2);
+            let content_end = line_start + line.len() - 2;
+            model.select(content_end.into(), content_end.into());
+            model.quote();
+        }
+
+        assert_eq!(
+            model.get_content_as_html().to_string(),
+            "<p>1.a</p><p>2. b</p><blockquote><p>3.c</p><p>4.d</p></blockquote><p>5.e</p><p>6.f</p><blockquote><p>7. g</p><p>8. h</p></blockquote><p>9. i</p>"
+        );
     }
 
     #[test]

@@ -72,7 +72,7 @@ where
             let first_ancestor_to_split =
                 self.find_block_ancestor_to_split(&first.handle);
             let last_ancestor_to_split =
-                self.find_block_ancestor_to_split(&first.handle);
+                self.find_block_ancestor_to_split(&last.handle);
             let max_depth = min(
                 first_ancestor_to_split.depth(),
                 last_ancestor_to_split.depth(),
@@ -166,6 +166,18 @@ where
             }
 
             insert_at_handle
+        }
+    }
+
+    pub(crate) fn find_insert_handle_for_removed_start_block_node(
+        &self,
+        start_handle: &DomHandle,
+        parent_handle: &DomHandle,
+    ) -> DomHandle {
+        if parent_handle.is_root() {
+            start_handle.sub_handle_up_to(parent_handle.depth() + 1)
+        } else {
+            start_handle.sub_handle_up_to(parent_handle.depth())
         }
     }
 }

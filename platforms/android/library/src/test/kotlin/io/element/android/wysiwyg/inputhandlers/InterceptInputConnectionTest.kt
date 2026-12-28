@@ -141,6 +141,56 @@ class InterceptInputConnectionTest {
         assertEquals("a", editText.text.toString())
     }
 
+    @Test
+    fun `pasting multiple quote shortcuts applies a quote to each line`() {
+        val text = "  > line 1\n> line 2"
+        val editText = EditText(RuntimeEnvironment.getApplication())
+        editText.setText("  ")
+        Selection.setSelection(editText.editableText, 2)
+        val viewModel = mockk<EditorViewModel>()
+        var currentText = "  "
+        var selection = 2
+        every { viewModel.processInput(any()) } answers {
+            when (val action = firstArg<EditorInputAction>()) {
+                is EditorInputAction.ReplaceTextWithColorShortcuts -> {
+                    currentText = text
+                    ComposerResult.ReplaceText(
+                        SpannableString(currentText),
+                        currentText.length..currentText.length,
+                    )
+                }
+                is EditorInputAction.DeleteIn -> {
+                    currentText = currentText.removeRange(action.start, action.end)
+                    ComposerResult.ReplaceText(
+                        SpannableString(currentText),
+                        action.start..action.start,
+                    )
+                }
+                is EditorInputAction.UpdateSelection -> {
+                    selection = action.end.toInt()
+                    ComposerResult.SelectionUpdated(action.start.toInt()..action.end.toInt())
+                }
+                EditorInputAction.Quote ->
+                    ComposerResult.ReplaceText(
+                        SpannableString(currentText),
+                        selection..selection,
+                    )
+                else -> error("Unexpected input action: $action")
+            }
+        }
+        val connection = InterceptInputConnection(
+            editText.onCreateInputConnection(EditorInfo()),
+            editText,
+            viewModel,
+            EditorTextWatcher(),
+        )
+
+        assertTrue(connection.commitText("> line 1\n> line 2", 1))
+
+        assertEquals("line 1\nline 2", editText.text.toString())
+        verify(exactly = 2) { viewModel.processInput(EditorInputAction.Quote) }
+    }
+
     private fun assertQuoteShortcut(text: String, prefixEnd: Int) {
         val before = text.dropLast(1)
         val editText = EditText(RuntimeEnvironment.getApplication())

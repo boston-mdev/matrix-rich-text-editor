@@ -107,8 +107,16 @@ val style = RichTextEditorDefaults.style(
 )
 ```
 
-`QuoteStyleConfig` dimensions are in dp. The content indent is the sum of the
-margin, indicator width, and indicator padding.
+`QuoteStyleConfig` dimensions are in dp. The content indent is the sum of
+`marginLeft`, indicator width, indicator padding, and `paddingLeft`.
+`marginLeft`, `marginRight`, `marginTop` and `marginBottom` (all 0 by default) add
+space around the quote, and the padding (left, top, right, bottom; default
+0, 4, 20, 4) adds space between the quote and its text. Left and right values
+are mirrored in RTL. Android can't limit the right edge of a paragraph, so
+`marginRight` only insets the background and the quotation mark, and
+`paddingRight` doesn't change how the text wraps.
+Text without an explicit color is drawn at `textAlpha` opacity (default 0.6)
+inside a quote, text with a color keeps that color.
 By default the background is transparent, the corner radius is zero, and the
 quotation mark is hidden. The corner radius also rounds the indicator's two
 left corners. The mark uses a bold serif font at twice the text size and is drawn over the
@@ -122,7 +130,9 @@ end of the content is trimmed. A `>` later in the paragraph, such as `a > b`,
 does not trigger the conversion.
 
 For XML-based Views, set `quoteIndicatorColor`, `quoteIndicatorWidth`,
-`quoteIndicatorPadding`, `quoteMargin`, `quoteBackgroundColor`,
+`quoteIndicatorPadding`, `quoteMarginLeft`, `quoteMarginRight`, `quoteMarginTop`,
+`quoteMarginBottom`, `quotePaddingLeft`, `quotePaddingTop`, `quotePaddingRight`,
+`quotePaddingBottom`, `quoteBackgroundColor`,
 `quoteCornerRadius`, `quoteIsTailIcon`, and `quoteTailIconColor` in the style
 used by the editor or styled text view:
 
@@ -131,7 +141,14 @@ used by the editor or styled text view:
     <item name="quoteIndicatorColor">#FFFF0000</item>
     <item name="quoteIndicatorWidth">2dp</item>
     <item name="quoteIndicatorPadding">2dp</item>
-    <item name="quoteMargin">4dp</item>
+    <item name="quoteMarginLeft">0dp</item>
+    <item name="quoteMarginRight">0dp</item>
+    <item name="quoteMarginTop">0dp</item>
+    <item name="quoteMarginBottom">0dp</item>
+    <item name="quotePaddingLeft">0dp</item>
+    <item name="quotePaddingTop">4dp</item>
+    <item name="quotePaddingRight">20dp</item>
+    <item name="quotePaddingBottom">4dp</item>
     <item name="quoteBackgroundColor">#FFE0E0E0</item>
     <item name="quoteCornerRadius">8dp</item>
     <item name="quoteIsTailIcon">true</item>

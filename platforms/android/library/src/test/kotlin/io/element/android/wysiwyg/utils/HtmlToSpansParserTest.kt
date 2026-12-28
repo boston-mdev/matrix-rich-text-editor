@@ -43,7 +43,14 @@ class HtmlToSpansParserTest {
             indicatorColor = Color.RED,
             indicatorWidth = 3f,
             indicatorPadding = 5f,
-            margin = 7f,
+            marginLeft = 7f,
+            marginRight = 9f,
+            marginTop = 2f,
+            marginBottom = 3f,
+            paddingLeft = 4f,
+            paddingTop = 5f,
+            paddingRight = 6f,
+            paddingBottom = 7f,
             backgroundColor = Color.BLUE,
             cornerRadius = 8f,
             isTailIcon = true,
@@ -60,7 +67,7 @@ class HtmlToSpansParserTest {
 
         assertThat(
             quoteSpan.getLeadingMargin(true),
-            equalTo(((7f + 3f + 5f) * density).toInt()),
+            equalTo(((7f + 3f + 5f + 4f) * density).toInt()),
         )
         val layout = mockk<Layout> {
             every { width } returns 100
@@ -70,11 +77,13 @@ class HtmlToSpansParserTest {
         }
         var backgroundColor = Color.TRANSPARENT
         var radius = 0f
+        var bounds = listOf<Float>()
         var tailColor = Color.TRANSPARENT
         val canvas = mockk<Canvas>(relaxed = true) {
             every { drawRoundRect(any<Float>(), any<Float>(), any<Float>(), any<Float>(), any(), any(), any()) } answers {
                 if (lastArg<Paint>().color == Color.BLUE) {
                     radius = arg(4)
+                    bounds = listOf(arg(0), arg(1), arg(2), arg(3))
                     backgroundColor = lastArg<Paint>().color
                 }
             }
@@ -86,7 +95,27 @@ class HtmlToSpansParserTest {
 
         assertThat(backgroundColor, equalTo(Color.BLUE))
         assertThat(radius, equalTo(8f * density))
+        // Left/right margins inset the sides, top/bottom margins inset the first and last line
+        assertThat(
+            bounds,
+            equalTo(listOf(7f * density, 2f * density, 100f - 9f * density, 20f - 3f * density)),
+        )
         assertThat(tailColor, equalTo(Color.GREEN))
+    }
+
+    @Test
+    fun quoteDefaultMarginsAndTextAlpha() {
+        val config = QuoteStyleConfig()
+
+        assertThat(config.marginLeft, equalTo(0f))
+        assertThat(config.marginRight, equalTo(0f))
+        assertThat(config.marginTop, equalTo(0f))
+        assertThat(config.marginBottom, equalTo(0f))
+        assertThat(config.paddingLeft, equalTo(0f))
+        assertThat(config.paddingTop, equalTo(4f))
+        assertThat(config.paddingRight, equalTo(20f))
+        assertThat(config.paddingBottom, equalTo(4f))
+        assertThat(config.textAlpha, equalTo(0.6f))
     }
 
     @Test
@@ -152,6 +181,34 @@ class HtmlToSpansParserTest {
         val spanned = convertHtml("""<font data-mx-color="#ff0000">text</font>""")
         assertThat(spanned.toString(), equalTo("text"))
         assertThat(spanned.foregroundColorAt(0), equalTo(Color.RED))
+    }
+
+    @Test
+    fun quoteDimsDefaultTextColorButKeepsExplicitColor() {
+        val spanned = convertHtml(
+            """<blockquote>plain<span data-mx-color="#ff0000">red</span></blockquote>"""
+        )
+
+        // Plain text: the default color gets 0.8 opacity
+        assertThat(Color.alpha(paintColorAt(spanned, 0)), equalTo(153))
+        assertThat(paintColorAt(spanned, 0) and 0xFFFFFF, equalTo(Color.BLACK and 0xFFFFFF))
+        // Colored text: the explicit color is applied as is
+        assertThat(paintColorAt(spanned, 5), equalTo(Color.RED))
+    }
+
+    @Test
+    fun textOutsideQuoteIsNotDimmed() {
+        val spanned = convertHtml("""plain<blockquote>quote</blockquote>""")
+
+        assertThat(Color.alpha(paintColorAt(spanned, 0)), equalTo(255))
+    }
+
+    /** Applies the character styles covering [index] in the order the text layout does. */
+    private fun paintColorAt(spanned: Spanned, index: Int): Int {
+        val paint = TextPaint().apply { color = Color.BLACK }
+        spanned.getSpans(index, index + 1, CharacterStyle::class.java)
+            .forEach { it.updateDrawState(paint) }
+        return paint.color
     }
 
     @Test
@@ -316,6 +373,19 @@ class HtmlToSpansParserTest {
         )
         assertThat(
             spanned.toString(), equalTo("Hello\nworld")
+        )
+    }
+
+    @Test
+    fun messageHtmlWithQuotesDoesNotAddExtraLineBreaks() {
+        val html =
+            "1.a<br />2. b<blockquote>3.c<br />4.d</blockquote>" +
+                "5.e<br />6.f<blockquote>7. g<br />8. h</blockquote>9. i"
+        val spanned = convertHtml(html, isEditor = false)
+
+        assertThat(
+            spanned.toString(),
+            equalTo("1.a\n2. b\n3.c\n4.d\n5.e\n6.f\n7. g\n8. h\n9. i"),
         )
     }
 

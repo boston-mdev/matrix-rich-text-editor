@@ -173,8 +173,11 @@ internal class HtmlToSpansParser(
     }
 
     private fun SpannableStringBuilder.parseLineBreak(element: Element) {
-        val previousElementSibling = element.previousElementSibling()
-        if (previousElementSibling?.isBlockElement() == true && !isLineBreak(previousElementSibling)) {
+        var previousSibling = element.previousSibling()
+        while (previousSibling is TextNode && previousSibling.isBlank) {
+            previousSibling = previousSibling.previousSibling()
+        }
+        if (previousSibling is Element && previousSibling.isBlockElement() && !isLineBreak(previousSibling)) {
             append('\n')
         }
         append('\n')
@@ -218,7 +221,7 @@ internal class HtmlToSpansParser(
     }
 
     private fun SpannableStringBuilder.parseQuote(element: Element) {
-        addLeadingLineBreakForBlockNode(element)
+        addLeadingLineBreakForBlockNode(element, addExtraNewline = false)
         val start = this.length
         inSpansWithFlags(
             QuoteSpan(
@@ -227,11 +230,19 @@ internal class HtmlToSpansParser(
                     styleConfig.quote.indicatorWidth.dpToPx().toInt(),
                 indicatorPadding =
                     styleConfig.quote.indicatorPadding.dpToPx().toInt(),
-                margin = styleConfig.quote.margin.dpToPx().toInt(),
+                marginLeft = styleConfig.quote.marginLeft.dpToPx().toInt(),
                 backgroundColor = styleConfig.quote.backgroundColor,
                 cornerRadius = styleConfig.quote.cornerRadius.dpToPx(),
                 isTailIcon = styleConfig.quote.isTailIcon,
                 tailIconColor = styleConfig.quote.tailIconColor,
+                textAlpha = styleConfig.quote.textAlpha,
+                marginRight = styleConfig.quote.marginRight.dpToPx().toInt(),
+                marginTop = styleConfig.quote.marginTop.dpToPx().toInt(),
+                marginBottom = styleConfig.quote.marginBottom.dpToPx().toInt(),
+                paddingLeft = styleConfig.quote.paddingLeft.dpToPx().toInt(),
+                paddingTop = styleConfig.quote.paddingTop.dpToPx().toInt(),
+                paddingRight = styleConfig.quote.paddingRight.dpToPx().toInt(),
+                paddingBottom = styleConfig.quote.paddingBottom.dpToPx().toInt(),
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)
             flags = Spanned.SPAN_INCLUSIVE_EXCLUSIVE or (1 shl Spanned.SPAN_PRIORITY_SHIFT)
@@ -374,7 +385,10 @@ internal class HtmlToSpansParser(
         return node is Element && node.tagName() == "br"
     }
 
-    private fun SpannableStringBuilder.addLeadingLineBreakForBlockNode(element: Element) {
+    private fun SpannableStringBuilder.addLeadingLineBreakForBlockNode(
+        element: Element,
+        addExtraNewline: Boolean = !isEditor,
+    ) {
         fun isBlankTextNode(node: Node?): Boolean {
             return node is TextNode && node.isBlank
         }
@@ -395,7 +409,7 @@ internal class HtmlToSpansParser(
             append('\n')
 
             // If we're not in editor mode, add another line break to separate blocks
-            if (!isEditor) {
+            if (addExtraNewline) {
                 append('\n')
             }
         }

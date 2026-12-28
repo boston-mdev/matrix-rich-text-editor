@@ -1379,9 +1379,17 @@ where
         where
             S: UnicodeString,
         {
+            let mut contents = S::default();
+            fmt_children(this, &mut contents, options, as_message)?;
+
             buffer.push("> ");
-            fmt_children(this, buffer, options, as_message)?;
-            buffer.push("\n");
+            let chars: Vec<_> = contents.chars().collect();
+            for (index, character) in chars.iter().enumerate() {
+                buffer.extend([*character]);
+                if *character == '\n' && index + 1 < chars.len() {
+                    buffer.push("> ");
+                }
+            }
 
             Ok(())
         }
