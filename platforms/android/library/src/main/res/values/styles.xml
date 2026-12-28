@@ -20,10 +20,8 @@
         <item name="quoteMarginRight">0dp</item>
         <item name="quoteMarginTop">0dp</item>
         <item name="quoteMarginBottom">0dp</item>
-        <item name="quotePaddingLeft">0dp</item>
-        <item name="quotePaddingTop">4dp</item>
-        <item name="quotePaddingRight">20dp</item>
-        <item name="quotePaddingBottom">4dp</item>
+        <item name="quotePaddingTop">8dp</item>
+        <item name="quotePaddingBottom">8dp</item>
         <item name="quoteBackgroundColor">@android:color/transparent</item>
         <item name="quoteCornerRadius">0dp</item>
         <item name="quoteIsTailIcon">false</item>

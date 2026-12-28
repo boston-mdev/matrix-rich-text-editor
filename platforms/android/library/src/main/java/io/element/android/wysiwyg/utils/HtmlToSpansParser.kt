@@ -239,9 +239,7 @@ internal class HtmlToSpansParser(
                 marginRight = styleConfig.quote.marginRight.dpToPx().toInt(),
                 marginTop = styleConfig.quote.marginTop.dpToPx().toInt(),
                 marginBottom = styleConfig.quote.marginBottom.dpToPx().toInt(),
-                paddingLeft = styleConfig.quote.paddingLeft.dpToPx().toInt(),
                 paddingTop = styleConfig.quote.paddingTop.dpToPx().toInt(),
-                paddingRight = styleConfig.quote.paddingRight.dpToPx().toInt(),
                 paddingBottom = styleConfig.quote.paddingBottom.dpToPx().toInt(),
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)

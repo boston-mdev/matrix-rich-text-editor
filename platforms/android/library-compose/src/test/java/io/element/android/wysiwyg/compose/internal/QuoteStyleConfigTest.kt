@@ -25,9 +25,7 @@ class QuoteStyleConfigTest {
             marginRight = 2.dp,
             marginTop = 3.dp,
             marginBottom = 4.dp,
-            paddingLeft = 5.dp,
             paddingTop = 6.dp,
-            paddingRight = 7.dp,
             paddingBottom = 8.dp,
             cornerRadius = 8.dp,
             isTailIcon = true,
@@ -39,9 +37,7 @@ class QuoteStyleConfigTest {
         assertEquals(2f, config.marginRight)
         assertEquals(3f, config.marginTop)
         assertEquals(4f, config.marginBottom)
-        assertEquals(5f, config.paddingLeft)
         assertEquals(6f, config.paddingTop)
-        assertEquals(7f, config.paddingRight)
         assertEquals(8f, config.paddingBottom)
         assertEquals(8f, config.cornerRadius)
         assertTrue(config.isTailIcon)

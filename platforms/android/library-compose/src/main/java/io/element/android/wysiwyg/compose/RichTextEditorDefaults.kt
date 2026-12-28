@@ -91,10 +91,8 @@ object RichTextEditorDefaults {
      * @param marginRight The margin on the right (trailing side) of the quote.
      * @param marginTop The margin above the quote.
      * @param marginBottom The margin below the quote.
-     * @param paddingLeft The padding between the indicator and the text.
-     * @param paddingTop The padding above the first line of text.
-     * @param paddingRight The padding to the right of the text, it doesn't change how the text wraps.
-     * @param paddingBottom The padding below the last line of text.
+     * @param paddingTop The space between the top of the quote and its first line of text.
+     * @param paddingBottom The space between the last line of text and the bottom of the quote.
      * @param backgroundColor The background color of the quote.
      * @param cornerRadius The background corner radius.
      * @param isTailIcon Whether to draw a quotation mark at the top right.
@@ -108,10 +106,8 @@ object RichTextEditorDefaults {
         marginRight: Dp = 0.dp,
         marginTop: Dp = 0.dp,
         marginBottom: Dp = 0.dp,
-        paddingLeft: Dp = 0.dp,
-        paddingTop: Dp = 4.dp,
-        paddingRight: Dp = 20.dp,
-        paddingBottom: Dp = 4.dp,
+        paddingTop: Dp = 8.dp,
+        paddingBottom: Dp = 8.dp,
         backgroundColor: Color = Color.Transparent,
         cornerRadius: Dp = 0.dp,
         isTailIcon: Boolean = false,
@@ -124,9 +120,7 @@ object RichTextEditorDefaults {
         marginRight = marginRight,
         marginTop = marginTop,
         marginBottom = marginBottom,
-        paddingLeft = paddingLeft,
         paddingTop = paddingTop,
-        paddingRight = paddingRight,
         paddingBottom = paddingBottom,
         backgroundColor = backgroundColor,
         cornerRadius = cornerRadius,

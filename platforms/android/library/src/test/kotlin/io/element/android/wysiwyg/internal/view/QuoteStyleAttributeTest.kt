@@ -43,9 +43,7 @@ class QuoteStyleAttributeTest {
         assertThat(editorStyle.marginRight, equalTo(0f))
         assertThat(editorStyle.marginTop, equalTo(0f))
         assertThat(editorStyle.marginBottom, equalTo(0f))
-        assertThat(editorStyle.paddingLeft, equalTo(0f))
-        assertThat(editorStyle.paddingTop, equalTo(4f))
-        assertThat(editorStyle.paddingRight, equalTo(20f))
-        assertThat(editorStyle.paddingBottom, equalTo(4f))
+        assertThat(editorStyle.paddingTop, equalTo(8f))
+        assertThat(editorStyle.paddingBottom, equalTo(8f))
     }
 }

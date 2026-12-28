@@ -49,12 +49,8 @@ data class StyleConfig(
  * It insets the background and tail icon, it doesn't change how the text wraps.
  * @property marginTop The margin above the quote, in dp.
  * @property marginBottom The margin below the quote, in dp.
- * @property paddingLeft The padding between the indicator and the text, on top of [indicatorPadding], in dp.
- * @property paddingTop The padding between the top of the quote and its first line of text, in dp.
- * @property paddingRight The padding between the text and the right (trailing) side of the quote, in dp.
- * Android can't limit the right edge of a paragraph, so this doesn't change how the text wraps.
- * @property paddingBottom The padding between the last line of text and the bottom of the quote, in dp.
- * The padding values are given in (left, top, right, bottom) order and left/right are mirrored in RTL.
+ * @property paddingTop The space between the top of the quote and its first line of text, in dp.
+ * @property paddingBottom The space between the last line of text and the bottom of the quote, in dp.
  * @property backgroundColor The background color of the quote.
  * @property cornerRadius The background corner radius, in dp.
  * @property isTailIcon Whether to draw a quotation mark at the top right.
@@ -70,10 +66,8 @@ data class QuoteStyleConfig(
     @Dimension(unit = Dimension.DP) val marginRight: Float = 0f,
     @Dimension(unit = Dimension.DP) val marginTop: Float = 0f,
     @Dimension(unit = Dimension.DP) val marginBottom: Float = 0f,
-    @Dimension(unit = Dimension.DP) val paddingLeft: Float = 0f,
-    @Dimension(unit = Dimension.DP) val paddingTop: Float = 4f,
-    @Dimension(unit = Dimension.DP) val paddingRight: Float = 20f,
-    @Dimension(unit = Dimension.DP) val paddingBottom: Float = 4f,
+    @Dimension(unit = Dimension.DP) val paddingTop: Float = 8f,
+    @Dimension(unit = Dimension.DP) val paddingBottom: Float = 8f,
     @ColorInt val backgroundColor: Int = android.graphics.Color.TRANSPARENT,
     @Dimension(unit = Dimension.DP) val cornerRadius: Float = 0f,
     val isTailIcon: Boolean = false,

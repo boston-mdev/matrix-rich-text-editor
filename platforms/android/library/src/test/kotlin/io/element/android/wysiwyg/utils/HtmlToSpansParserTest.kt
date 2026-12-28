@@ -47,9 +47,7 @@ class HtmlToSpansParserTest {
             marginRight = 9f,
             marginTop = 2f,
             marginBottom = 3f,
-            paddingLeft = 4f,
             paddingTop = 5f,
-            paddingRight = 6f,
             paddingBottom = 7f,
             backgroundColor = Color.BLUE,
             cornerRadius = 8f,
@@ -67,7 +65,7 @@ class HtmlToSpansParserTest {
 
         assertThat(
             quoteSpan.getLeadingMargin(true),
-            equalTo(((7f + 3f + 5f + 4f) * density).toInt()),
+            equalTo(((7f + 3f + 5f) * density).toInt()),
         )
         val layout = mockk<Layout> {
             every { width } returns 100
@@ -111,10 +109,8 @@ class HtmlToSpansParserTest {
         assertThat(config.marginRight, equalTo(0f))
         assertThat(config.marginTop, equalTo(0f))
         assertThat(config.marginBottom, equalTo(0f))
-        assertThat(config.paddingLeft, equalTo(0f))
-        assertThat(config.paddingTop, equalTo(4f))
-        assertThat(config.paddingRight, equalTo(20f))
-        assertThat(config.paddingBottom, equalTo(4f))
+        assertThat(config.paddingTop, equalTo(8f))
+        assertThat(config.paddingBottom, equalTo(8f))
         assertThat(config.textAlpha, equalTo(0.6f))
     }
 

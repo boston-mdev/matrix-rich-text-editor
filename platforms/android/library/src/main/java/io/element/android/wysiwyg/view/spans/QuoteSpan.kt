@@ -30,12 +30,8 @@ import kotlin.math.roundToInt
  * [marginLeft] and [marginRight] are the left (leading) and right (trailing) margins around the quote,
  * mirrored in right-to-left text. [marginRight] only insets the background and the tail icon, it
  * can't change how the text wraps. [marginTop] and [marginBottom] add space above the first line and
- * below the last line of the quote.
- *
- * The padding is the space between the quote and its text: [paddingLeft] adds to the text indent and
- * [paddingTop] and [paddingBottom] add space inside the quote above the first and below the last
- * line. [paddingRight] is kept for completeness but Android can't limit the right edge of the text,
- * so it doesn't change the layout.
+ * below the last line of the quote. [paddingTop] and [paddingBottom] add space inside the quote,
+ * between its edges and the first and last line of text.
  */
 class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
 
@@ -46,9 +42,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
     private val marginRight: Int
     private val marginTop: Int
     private val marginBottom: Int
-    private val paddingLeft: Int
     private val paddingTop: Int
-    private val paddingRight: Int
     private val paddingBottom: Int
     private val backgroundColor: Int
     private val cornerRadius: Float
@@ -76,18 +70,14 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         marginRight: Int = 0,
         marginTop: Int = 0,
         marginBottom: Int = 0,
-        paddingLeft: Int = 0,
         paddingTop: Int = 0,
-        paddingRight: Int = 0,
         paddingBottom: Int = 0,
     ): super() {
         this.marginLeft = marginLeft
         this.marginRight = marginRight
         this.marginTop = marginTop
         this.marginBottom = marginBottom
-        this.paddingLeft = paddingLeft
         this.paddingTop = paddingTop
-        this.paddingRight = paddingRight
         this.paddingBottom = paddingBottom
         this.indicatorWidth = indicatorWidth
         this.indicatorPadding = indicatorPadding
@@ -107,9 +97,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         marginRight = 0
         marginTop = 0
         marginBottom = 0
-        paddingLeft = 0
         paddingTop = 0
-        paddingRight = 0
         paddingBottom = 0
         backgroundColor = Color.TRANSPARENT
         cornerRadius = 0f
@@ -134,7 +122,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
     override fun updateMeasureState(textPaint: TextPaint) {}
 
     override fun getLeadingMargin(first: Boolean): Int {
-        return marginLeft + indicatorWidth + indicatorPadding + paddingLeft
+        return marginLeft + indicatorWidth + indicatorPadding
     }
 
     /**

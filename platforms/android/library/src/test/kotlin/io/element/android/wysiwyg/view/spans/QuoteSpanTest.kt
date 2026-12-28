@@ -280,16 +280,6 @@ class QuoteSpanTest {
     }
 
     @Test
-    fun paddingLeftAddsToTheTextIndentOnly() {
-        val span = QuoteSpan(Color.RED, 4, 6, 10, paddingLeft = 5)
-        val rect = drawLeadingMargin(span, x = 0, dir = 1)
-
-        assertThat(span.getLeadingMargin(true), equalTo(10 + 4 + 6 + 5))
-        assertThat(rect.left, equalTo(10))
-        assertThat(rect.right, equalTo(14))
-    }
-
-    @Test
     fun chooseHeightAddsPaddingInsideTheMargins() {
         val span = QuoteSpan(
             Color.RED, 4, 6, 0,
@@ -324,20 +314,8 @@ class QuoteSpanTest {
 
         span.drawLeadingMargin(canvas, Paint(), 0, 1, 0, 30, 44, text, 0, 5, true, layout)
 
-        // Only the margins are left out, the 4px paddings are part of the background
+        // Only the margins are left out, the paddings are part of the background
         verify { canvas.drawRoundRect(0f, 8f, 100f, 36f, 5f, 5f, any()) }
-    }
-
-    private fun drawLeadingMargin(span: QuoteSpan, x: Int, dir: Int): Rect {
-        val drawnRect = slot<Rect>()
-        val canvas = mockk<Canvas>(relaxed = true) {
-            every { width } returns CANVAS_WIDTH
-            every { drawRect(capture(drawnRect), any()) } returns Unit
-        }
-        span.drawLeadingMargin(
-            canvas, Paint(), x, dir, TOP, BASELINE, BOTTOM, "a quote", 0, 7, true, null
-        )
-        return drawnRect.captured
     }
 
     private fun drawLeadingMargin(x: Int, dir: Int): Rect {
