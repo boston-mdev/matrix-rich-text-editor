@@ -9,6 +9,9 @@
 package io.element.android.wysiwyg.utils
 
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.Layout
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.CharacterStyle
@@ -21,6 +24,8 @@ import io.element.android.wysiwyg.view.QuoteStyleConfig
 import io.element.android.wysiwyg.view.StyleConfig
 import io.element.android.wysiwyg.view.spans.OrderedListSpan
 import io.element.android.wysiwyg.view.spans.QuoteSpan
+import io.mockk.every
+import io.mockk.mockk
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
@@ -39,6 +44,10 @@ class HtmlToSpansParserTest {
             indicatorWidth = 3f,
             indicatorPadding = 5f,
             margin = 7f,
+            backgroundColor = Color.BLUE,
+            cornerRadius = 8f,
+            isTailIcon = true,
+            tailIconColor = Color.GREEN,
         )
         val spanned = convertHtml(
             html = "<blockquote>quote</blockquote>",
@@ -53,6 +62,31 @@ class HtmlToSpansParserTest {
             quoteSpan.getLeadingMargin(true),
             equalTo(((7f + 3f + 5f) * density).toInt()),
         )
+        val layout = mockk<Layout> {
+            every { width } returns 100
+            every { getLineForOffset(any()) } returns 0
+            every { getLineTop(0) } returns 0
+            every { getLineBottom(0) } returns 20
+        }
+        var backgroundColor = Color.TRANSPARENT
+        var radius = 0f
+        var tailColor = Color.TRANSPARENT
+        val canvas = mockk<Canvas>(relaxed = true) {
+            every { drawRoundRect(any<Float>(), any<Float>(), any<Float>(), any<Float>(), any(), any(), any()) } answers {
+                if (lastArg<Paint>().color == Color.BLUE) {
+                    radius = arg(4)
+                    backgroundColor = lastArg<Paint>().color
+                }
+            }
+            every { drawText(any<String>(), any(), any(), any()) } answers {
+                tailColor = lastArg<Paint>().color
+            }
+        }
+        quoteSpan.drawLeadingMargin(canvas, Paint(), 0, 1, 0, 10, 20, spanned, 0, spanned.length, true, layout)
+
+        assertThat(backgroundColor, equalTo(Color.BLUE))
+        assertThat(radius, equalTo(8f * density))
+        assertThat(tailColor, equalTo(Color.GREEN))
     }
 
     @Test

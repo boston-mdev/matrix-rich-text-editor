@@ -40,6 +40,10 @@ data class QuoteStyle(
     val indicatorWidth: Dp = 4.dp,
     val indicatorPadding: Dp = 6.dp,
     val margin: Dp = 10.dp,
+    val backgroundColor: Color = Color.Transparent,
+    val cornerRadius: Dp = 0.dp,
+    val isTailIcon: Boolean = false,
+    val tailIconColor: Color = Color(0xC0A0A0A0),
 )
 
 data class BulletListStyle(

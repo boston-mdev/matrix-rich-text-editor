@@ -18,6 +18,10 @@
     <attr name="quoteIndicatorWidth" format="dimension" />
     <attr name="quoteIndicatorPadding" format="dimension" />
     <attr name="quoteMargin" format="dimension" />
+    <attr name="quoteBackgroundColor" format="color" />
+    <attr name="quoteCornerRadius" format="dimension" />
+    <attr name="quoteIsTailIcon" format="boolean" />
+    <attr name="quoteTailIconColor" format="color" />
 
     <declare-styleable name="EditorEditText">
         <attr name="bulletGap" />
@@ -38,6 +42,10 @@
         <attr name="quoteIndicatorWidth" />
         <attr name="quoteIndicatorPadding" />
         <attr name="quoteMargin" />
+        <attr name="quoteBackgroundColor" />
+        <attr name="quoteCornerRadius" />
+        <attr name="quoteIsTailIcon" />
+        <attr name="quoteTailIconColor" />
     </declare-styleable>
 
     <declare-styleable name="EditorStyledTextView">
@@ -57,5 +65,9 @@
         <attr name="quoteIndicatorWidth" />
         <attr name="quoteIndicatorPadding" />
         <attr name="quoteMargin" />
+        <attr name="quoteBackgroundColor" />
+        <attr name="quoteCornerRadius" />
+        <attr name="quoteIsTailIcon" />
+        <attr name="quoteTailIconColor" />
     </declare-styleable>
 </resources>

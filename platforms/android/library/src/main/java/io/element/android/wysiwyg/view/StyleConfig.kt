@@ -44,12 +44,20 @@ data class StyleConfig(
  * @property indicatorWidth The width of the quote indicator, in dp.
  * @property indicatorPadding The spacing between the indicator and text, in dp.
  * @property margin The margin before the indicator, in dp.
+ * @property backgroundColor The background color of the quote.
+ * @property cornerRadius The background corner radius, in dp.
+ * @property isTailIcon Whether to draw a quotation mark at the top right.
+ * @property tailIconColor The color of the quotation mark.
  */
 data class QuoteStyleConfig(
     @ColorInt val indicatorColor: Int = 0xC0A0A0A0.toInt(),
     @Dimension(unit = Dimension.DP) val indicatorWidth: Float = 4f,
     @Dimension(unit = Dimension.DP) val indicatorPadding: Float = 6f,
     @Dimension(unit = Dimension.DP) val margin: Float = 10f,
+    @ColorInt val backgroundColor: Int = android.graphics.Color.TRANSPARENT,
+    @Dimension(unit = Dimension.DP) val cornerRadius: Float = 0f,
+    val isTailIcon: Boolean = false,
+    @ColorInt val tailIconColor: Int = 0xC0A0A0A0.toInt(),
 )
 
 /**

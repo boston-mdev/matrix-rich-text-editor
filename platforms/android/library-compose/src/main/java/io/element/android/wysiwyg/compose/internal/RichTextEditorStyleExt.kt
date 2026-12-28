@@ -124,6 +124,10 @@ internal fun QuoteStyle.toStyleConfig(): QuoteStyleConfig = QuoteStyleConfig(
     indicatorWidth = indicatorWidth.value,
     indicatorPadding = indicatorPadding.value,
     margin = margin.value,
+    backgroundColor = backgroundColor.toArgb(),
+    cornerRadius = cornerRadius.value,
+    isTailIcon = isTailIcon,
+    tailIconColor = tailIconColor.toArgb(),
 )
 
 @Composable

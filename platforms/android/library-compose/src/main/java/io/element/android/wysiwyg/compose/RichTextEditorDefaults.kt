@@ -88,17 +88,29 @@ object RichTextEditorDefaults {
      * @param indicatorWidth The width of the quote indicator.
      * @param indicatorPadding The spacing between the indicator and text.
      * @param margin The margin before the indicator.
+     * @param backgroundColor The background color of the quote.
+     * @param cornerRadius The background corner radius.
+     * @param isTailIcon Whether to draw a quotation mark at the top right.
+     * @param tailIconColor The color of the quotation mark.
      */
     fun quoteStyle(
         indicatorColor: Color = Color(0xC0A0A0A0),
         indicatorWidth: Dp = 4.dp,
         indicatorPadding: Dp = 6.dp,
         margin: Dp = 10.dp,
+        backgroundColor: Color = Color.Transparent,
+        cornerRadius: Dp = 0.dp,
+        isTailIcon: Boolean = false,
+        tailIconColor: Color = Color(0xC0A0A0A0),
     ) = QuoteStyle(
         indicatorColor = indicatorColor,
         indicatorWidth = indicatorWidth,
         indicatorPadding = indicatorPadding,
         margin = margin,
+        backgroundColor = backgroundColor,
+        cornerRadius = cornerRadius,
+        isTailIcon = isTailIcon,
+        tailIconColor = tailIconColor,
     )
 
     /**

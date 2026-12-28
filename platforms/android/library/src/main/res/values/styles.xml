@@ -17,6 +17,10 @@
         <item name="quoteIndicatorWidth">4dp</item>
         <item name="quoteIndicatorPadding">6dp</item>
         <item name="quoteMargin">10dp</item>
+        <item name="quoteBackgroundColor">@android:color/transparent</item>
+        <item name="quoteCornerRadius">0dp</item>
+        <item name="quoteIsTailIcon">false</item>
+        <item name="quoteTailIconColor">#C0A0A0A0</item>
     </style>
 
     <style name="EditorEditText" parent="EditorStyledTextView">

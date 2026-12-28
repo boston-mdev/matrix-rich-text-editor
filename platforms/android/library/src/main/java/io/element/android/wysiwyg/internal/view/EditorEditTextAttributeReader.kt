@@ -63,6 +63,10 @@ internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeS
                 indicatorWidth = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteIndicatorWidth) / density,
                 indicatorPadding = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteIndicatorPadding) / density,
                 margin = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteMargin) / density,
+                backgroundColor = typedArray.getColorOrThrow(R.styleable.EditorEditText_quoteBackgroundColor),
+                cornerRadius = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_quoteCornerRadius) / density,
+                isTailIcon = typedArray.getBoolean(R.styleable.EditorEditText_quoteIsTailIcon, false),
+                tailIconColor = typedArray.getColorOrThrow(R.styleable.EditorEditText_quoteTailIconColor),
             ),
         )
         typedArray.recycle()

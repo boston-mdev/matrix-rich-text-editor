@@ -73,7 +73,8 @@ Regenerate the Android UniFFI bindings after changing the Rust FFI with
 
 ### Quote style
 
-The quote indicator and its spacing can be customized for both View and Compose:
+The quote indicator, background, and optional quotation mark can be customized
+for both View and Compose:
 
 ```kotlin
 editorEditText.updateStyle(
@@ -83,6 +84,10 @@ editorEditText.updateStyle(
             indicatorWidth = 2f,
             indicatorPadding = 2f,
             margin = 4f,
+            backgroundColor = Color.LTGRAY,
+            cornerRadius = 8f,
+            isTailIcon = true,
+            tailIconColor = Color.DKGRAY,
         ),
     ),
     mentionDisplayHandler = editorEditText.mentionDisplayHandler,
@@ -94,12 +99,21 @@ val style = RichTextEditorDefaults.style(
         indicatorWidth = 2.dp,
         indicatorPadding = 2.dp,
         margin = 4.dp,
+        backgroundColor = Color.LightGray,
+        cornerRadius = 8.dp,
+        isTailIcon = true,
+        tailIconColor = Color.DarkGray,
     ),
 )
 ```
 
 `QuoteStyleConfig` dimensions are in dp. The content indent is the sum of the
 margin, indicator width, and indicator padding.
+By default the background is transparent, the corner radius is zero, and the
+quotation mark is hidden. The corner radius also rounds the indicator's two
+left corners. The mark uses a bold serif font at twice the text size and is drawn over the
+top-right of the quote without reserving space for it, so it can overlap long
+text.
 
 In Android `EditorEditText`, typing `> ` at the beginning of a paragraph
 automatically converts it to a quote once it has non-empty content. Leading
@@ -108,7 +122,9 @@ end of the content is trimmed. A `>` later in the paragraph, such as `a > b`,
 does not trigger the conversion.
 
 For XML-based Views, set `quoteIndicatorColor`, `quoteIndicatorWidth`,
-`quoteIndicatorPadding`, and `quoteMargin` in the style used by the editor:
+`quoteIndicatorPadding`, `quoteMargin`, `quoteBackgroundColor`,
+`quoteCornerRadius`, `quoteIsTailIcon`, and `quoteTailIconColor` in the style
+used by the editor or styled text view:
 
 ```xml
 <style name="AppEditorEditText" parent="EditorEditText">
@@ -116,6 +132,10 @@ For XML-based Views, set `quoteIndicatorColor`, `quoteIndicatorWidth`,
     <item name="quoteIndicatorWidth">2dp</item>
     <item name="quoteIndicatorPadding">2dp</item>
     <item name="quoteMargin">4dp</item>
+    <item name="quoteBackgroundColor">#FFE0E0E0</item>
+    <item name="quoteCornerRadius">8dp</item>
+    <item name="quoteIsTailIcon">true</item>
+    <item name="quoteTailIconColor">#FF444444</item>
 </style>
 
 <io.element.android.wysiwyg.EditorEditText

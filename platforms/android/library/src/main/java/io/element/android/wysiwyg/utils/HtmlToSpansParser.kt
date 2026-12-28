@@ -228,6 +228,10 @@ internal class HtmlToSpansParser(
                 indicatorPadding =
                     styleConfig.quote.indicatorPadding.dpToPx().toInt(),
                 margin = styleConfig.quote.margin.dpToPx().toInt(),
+                backgroundColor = styleConfig.quote.backgroundColor,
+                cornerRadius = styleConfig.quote.cornerRadius.dpToPx(),
+                isTailIcon = styleConfig.quote.isTailIcon,
+                tailIconColor = styleConfig.quote.tailIconColor,
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)
             flags = Spanned.SPAN_INCLUSIVE_EXCLUSIVE or (1 shl Spanned.SPAN_PRIORITY_SHIFT)
