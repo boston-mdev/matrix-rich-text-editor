@@ -9,6 +9,7 @@ package io.element.android.wysiwyg.inputhandlers
 
 import android.text.Editable
 import android.text.Selection
+import android.text.SpannableString
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -90,6 +91,148 @@ class InterceptInputConnectionTest {
         verify(exactly = 0) {
             viewModel.processInput(EditorInputAction.ReplaceTextIn(3u, 3u, " "))
         }
+    }
+
+    @Test
+    fun `quote shortcut at the start of a line trims the marker and applies quote`() {
+        listOf(
+            "> a" to 2,
+            "     > a" to 7,
+            ">     a" to 6,
+        ).forEach { (text, prefixEnd) ->
+            assertQuoteShortcut(text, prefixEnd)
+        }
+    }
+
+    @Test
+    fun `quote shortcut trims content whitespace and ignores empty or inline markers`() {
+        assertQuoteShortcut("> a  ", prefixEnd = 2)
+        assertNoQuoteShortcut("> ")
+        assertNoQuoteShortcut("a > b")
+    }
+
+    @Test
+    fun `composing quote shortcut applies when composition finishes`() {
+        val editText = EditText(RuntimeEnvironment.getApplication())
+        editText.setText("")
+        Selection.setSelection(editText.editableText, 0)
+        val viewModel = mockk<EditorViewModel>()
+        every { viewModel.processInput(any()) } returns
+            ComposerResult.ReplaceText(SpannableString("> a"), 3..3)
+        every {
+            viewModel.processInput(EditorInputAction.DeleteIn(0, 2))
+        } returns ComposerResult.ReplaceText(SpannableString("a"), 1..1)
+        every {
+            viewModel.processInput(EditorInputAction.UpdateSelection(1u, 1u))
+        } returns ComposerResult.SelectionUpdated(1..1)
+        every { viewModel.processInput(EditorInputAction.Quote) } returns
+            ComposerResult.ReplaceText(SpannableString("a"), 1..1)
+        val connection = InterceptInputConnection(
+            editText.onCreateInputConnection(EditorInfo()),
+            editText,
+            viewModel,
+            EditorTextWatcher(),
+        )
+
+        assertTrue(connection.setComposingText("> a", 1))
+        assertTrue(connection.finishComposingText())
+
+        verify { viewModel.processInput(EditorInputAction.Quote) }
+        assertEquals("a", editText.text.toString())
+    }
+
+    private fun assertQuoteShortcut(text: String, prefixEnd: Int) {
+        val before = text.dropLast(1)
+        val editText = EditText(RuntimeEnvironment.getApplication())
+        editText.setText(before)
+        Selection.setSelection(editText.editableText, before.length)
+        val viewModel = mockk<EditorViewModel>()
+        val rawContent = text.substring(prefixEnd)
+        val trimmedContent = rawContent.trim()
+        val contentEnd = prefixEnd + rawContent.trimEnd().length
+        every { viewModel.processInput(any()) } returns
+            ComposerResult.ReplaceText(SpannableString(text), text.length..text.length)
+        if (contentEnd < text.length) {
+            every {
+                viewModel.processInput(
+                    EditorInputAction.DeleteIn(contentEnd, text.length)
+                )
+            } returns ComposerResult.ReplaceText(
+                SpannableString(trimmedContent),
+                trimmedContent.length..trimmedContent.length,
+            )
+        }
+        every {
+            viewModel.processInput(
+                EditorInputAction.DeleteIn(0, prefixEnd)
+            )
+        } returns ComposerResult.ReplaceText(
+            SpannableString(trimmedContent),
+            trimmedContent.length..trimmedContent.length,
+        )
+        every {
+            viewModel.processInput(
+                EditorInputAction.UpdateSelection(
+                    trimmedContent.length.toUInt(),
+                    trimmedContent.length.toUInt(),
+                )
+            )
+        } returns ComposerResult.SelectionUpdated(trimmedContent.length..trimmedContent.length)
+        every { viewModel.processInput(EditorInputAction.Quote) } returns
+            ComposerResult.ReplaceText(SpannableString(trimmedContent), trimmedContent.length..trimmedContent.length)
+        val connection = InterceptInputConnection(
+            editText.onCreateInputConnection(EditorInfo()),
+            editText,
+            viewModel,
+            EditorTextWatcher(),
+        )
+
+        assertTrue(connection.commitText(text.last().toString(), 1))
+
+        verify {
+            viewModel.processInput(
+                EditorInputAction.ReplaceTextWithColorShortcuts(
+                    before.length.toUInt(),
+                    before.length.toUInt(),
+                    text.last().toString(),
+                )
+            )
+        }
+        verify { viewModel.processInput(EditorInputAction.DeleteIn(0, prefixEnd)) }
+        if (contentEnd < text.length) {
+            verify { viewModel.processInput(EditorInputAction.DeleteIn(contentEnd, text.length)) }
+        }
+        verify {
+            viewModel.processInput(
+                EditorInputAction.UpdateSelection(
+                    trimmedContent.length.toUInt(),
+                    trimmedContent.length.toUInt(),
+                )
+            )
+        }
+        verify { viewModel.processInput(EditorInputAction.Quote) }
+        assertEquals(trimmedContent, editText.text.toString())
+    }
+
+    private fun assertNoQuoteShortcut(text: String) {
+        val before = text.dropLast(1)
+        val editText = EditText(RuntimeEnvironment.getApplication())
+        editText.setText(before)
+        Selection.setSelection(editText.editableText, before.length)
+        val viewModel = mockk<EditorViewModel>()
+        every { viewModel.processInput(any()) } returns
+            ComposerResult.ReplaceText(SpannableString(text), text.length..text.length)
+        val connection = InterceptInputConnection(
+            editText.onCreateInputConnection(EditorInfo()),
+            editText,
+            viewModel,
+            EditorTextWatcher(),
+        )
+
+        assertTrue(connection.commitText(text.last().toString(), 1))
+
+        verify(exactly = 0) { viewModel.processInput(EditorInputAction.Quote) }
+        assertEquals(text, editText.text.toString())
     }
 
     private fun assertChange(

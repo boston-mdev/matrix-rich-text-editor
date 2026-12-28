@@ -100,6 +100,13 @@ val style = RichTextEditorDefaults.style(
 
 `QuoteStyleConfig` dimensions are in dp. The content indent is the sum of the
 margin, indicator width, and indicator padding.
+
+In Android `EditorEditText`, typing `> ` at the beginning of a paragraph
+automatically converts it to a quote once it has non-empty content. Leading
+indentation before `>` and whitespace after it are removed; whitespace at the
+end of the content is trimmed. A `>` later in the paragraph, such as `a > b`,
+does not trigger the conversion.
+
 For XML-based Views, set `quoteIndicatorColor`, `quoteIndicatorWidth`,
 `quoteIndicatorPadding`, and `quoteMargin` in the style used by the editor:
 

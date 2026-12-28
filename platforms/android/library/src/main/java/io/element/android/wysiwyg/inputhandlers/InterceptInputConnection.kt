@@ -10,6 +10,7 @@ package io.element.android.wysiwyg.inputhandlers
 
 import android.text.Editable
 import android.text.Selection
+import android.text.Spanned
 import android.view.KeyEvent
 import android.view.inputmethod.BaseInputConnection.getComposingSpanEnd
 import android.view.inputmethod.BaseInputConnection.getComposingSpanStart
@@ -25,6 +26,7 @@ import io.element.android.wysiwyg.internal.viewmodel.EditorInputAction
 import io.element.android.wysiwyg.internal.viewmodel.EditorViewModel
 import io.element.android.wysiwyg.utils.EditorIndexMapper
 import io.element.android.wysiwyg.utils.HtmlToSpansParser.FormattingSpans.removeFormattingSpans
+import io.element.android.wysiwyg.view.spans.QuoteSpan
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -65,7 +67,7 @@ internal class InterceptInputConnection(
     // Called when started typing
     override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
         val (start, end) = getCurrentCompositionOrSelection()
-        val result = processTextEntry(text, start, end, null)
+        val result = processTextEntry(text, start, end, null, autoFormatQuote = false)
 
         return if (result is ComposerResult.ReplaceText) {
             beginBatchEdit()
@@ -94,6 +96,34 @@ internal class InterceptInputConnection(
         return replaceTextInternal(start, end, text, null)
     }
 
+    override fun finishComposingText(): Boolean {
+        val finished = super.finishComposingText()
+        if (!finished) return false
+
+        val start = Selection.getSelectionStart(editable)
+        val end = Selection.getSelectionEnd(editable)
+        if (start < 0 || start != end) return true
+
+        val selection = EditorIndexMapper.fromEditorToComposer(start, end, editable) ?: return true
+        val replacement = ComposerResult.ReplaceText(
+            text = editable,
+            selection = selection.first.toInt()..selection.second.toInt(),
+        )
+        val formatted = autoFormatQuoteShortcut(replacement) as? ComposerResult.ReplaceText
+            ?: return true
+        if (formatted.text.toString() != editable.toString()) {
+            replaceAll(
+                charSequence = formatted.text,
+                start = 0,
+                end = editable.length,
+                newEnd = formatted.text.length,
+            )
+            val editorSelectionIndex = editorIndex(formatted.selection.last, editable)
+            setSelection(editorSelectionIndex, editorSelectionIndex)
+        }
+        return true
+    }
+
     // In Android 13+, this is called instead of [commitText] when selecting suggestions from IME
     override fun replaceText(
         start: Int,
@@ -111,7 +141,13 @@ internal class InterceptInputConnection(
         text: CharSequence,
         oldText: CharSequence?,
     ): Boolean {
-        val result = processTextEntry(text, start, end, oldText?.toString())
+        val result = processTextEntry(
+            text,
+            start,
+            end,
+            oldText?.toString(),
+            autoFormatQuote = true,
+        )
 
         return if (result is ComposerResult.ReplaceText) {
             beginBatchEdit()
@@ -126,9 +162,15 @@ internal class InterceptInputConnection(
         }
     }
 
-    private fun processTextEntry(newText: CharSequence?, start: Int, end: Int, previousText: String?): ComposerResult? {
+    private fun processTextEntry(
+        newText: CharSequence?,
+        start: Int,
+        end: Int,
+        previousText: String?,
+        autoFormatQuote: Boolean,
+    ): ComposerResult? {
         val actualPreviousText = previousText ?: editable.substring(start until end)
-        return withProcessor {
+        val result = withProcessor {
             when {
                 // Special case for whitespace, to keep the formatting status we need to add it first
                 newText != null && newText.length > 1 && newText.lastOrNull() == ' ' -> {
@@ -200,7 +242,114 @@ internal class InterceptInputConnection(
                 }
             }
         }
+        return if (autoFormatQuote) autoFormatQuoteShortcut(result) else result
     }
+
+    private fun autoFormatQuoteShortcut(result: ComposerResult?): ComposerResult? {
+        val replacement = result as? ComposerResult.ReplaceText ?: return result
+        val spannedText = replacement.text as? Spanned ?: return result
+        if (replacement.selection.first != replacement.selection.last) return result
+
+        val cursor = EditorIndexMapper.editorIndexFromComposer(
+            replacement.selection.last,
+            spannedText,
+        )
+        val text = spannedText.toString()
+        val shortcut = findQuoteShortcut(text, cursor) ?: return result
+        if (
+            spannedText.getSpans(
+                shortcut.lineStart,
+                shortcut.lineEnd,
+                QuoteSpan::class.java,
+            ).isNotEmpty()
+        ) {
+            return result
+        }
+
+        val prefixRange = EditorIndexMapper.fromEditorToComposer(
+            shortcut.lineStart,
+            shortcut.contentStart,
+            spannedText,
+        ) ?: return result
+        val contentRange = EditorIndexMapper.fromEditorToComposer(
+            shortcut.contentStart,
+            shortcut.contentEnd,
+            spannedText,
+        ) ?: return result
+        val trailingRange = EditorIndexMapper.fromEditorToComposer(
+            shortcut.contentEnd,
+            shortcut.lineEnd,
+            spannedText,
+        ) ?: return result
+
+        var latestResult = replacement
+        if (trailingRange.first != trailingRange.second) {
+            latestResult = withProcessor {
+                processInput(
+                    EditorInputAction.DeleteIn(
+                        trailingRange.first.toInt(),
+                        trailingRange.second.toInt(),
+                    )
+                ) as? ComposerResult.ReplaceText
+            } ?: return latestResult
+        }
+        if (prefixRange.first != prefixRange.second) {
+            latestResult = withProcessor {
+                processInput(
+                    EditorInputAction.DeleteIn(
+                        prefixRange.first.toInt(),
+                        prefixRange.second.toInt(),
+                    )
+                ) as? ComposerResult.ReplaceText
+            } ?: return latestResult
+        }
+
+        val contentCursor = prefixRange.first + (contentRange.second - contentRange.first)
+        val selectionUpdate = withProcessor {
+            processInput(
+                EditorInputAction.UpdateSelection(contentCursor, contentCursor)
+            )
+        }
+        if (selectionUpdate !is ComposerResult.SelectionUpdated) return latestResult
+
+        return withProcessor {
+            processInput(EditorInputAction.Quote) as? ComposerResult.ReplaceText
+        } ?: latestResult
+    }
+
+    private fun findQuoteShortcut(text: String, cursor: Int): QuoteShortcut? {
+        if (cursor !in 0..text.length) return null
+
+        val lineStart = text.lastIndexOf('\n', cursor - 1) + 1
+        val lineEnd = text.indexOf('\n', cursor).let { if (it == -1) text.length else it }
+        if (cursor != lineEnd) return null
+
+        var markerStart = lineStart
+        while (markerStart < lineEnd && text[markerStart].isWhitespace()) markerStart++
+        if (markerStart == lineEnd || text[markerStart] != '>') return null
+
+        var contentStart = markerStart + 1
+        if (contentStart == lineEnd || !text[contentStart].isWhitespace()) return null
+        while (contentStart < lineEnd && text[contentStart].isWhitespace()) contentStart++
+
+        var contentEnd = lineEnd
+        while (contentEnd > contentStart && text[contentEnd - 1].isWhitespace()) contentEnd--
+        if (contentStart == contentEnd) return null
+
+        return QuoteShortcut(
+            lineStart = lineStart,
+            contentStart = contentStart,
+            contentEnd = contentEnd,
+            lineEnd = lineEnd,
+        )
+    }
+
+    private data class QuoteShortcut(
+        val lineStart: Int,
+        val contentStart: Int,
+        val contentEnd: Int,
+        val lineEnd: Int,
+    )
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun onHardwareBackspaceKey(): Boolean {
