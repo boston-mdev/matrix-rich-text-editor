@@ -80,6 +80,22 @@ where
         let first_leaf = leaves.first().unwrap();
         let last_leaf = leaves.last().unwrap();
 
+        // When the selection is inside a quote, the code block must stay in it, at the position
+        // of the extracted children. `(first child index, last child index, children count)`.
+        let quote_children = match self.state.dom.lookup_node(&parent_handle) {
+            DomNode::Container(c)
+                if matches!(c.kind(), ContainerNodeKind::Quote) =>
+            {
+                let depth = parent_handle.depth() + 1;
+                Some((
+                    start_handle.sub_handle_up_to(depth).index_in_parent(),
+                    end_handle.sub_handle_up_to(depth).index_in_parent(),
+                    c.children().len(),
+                ))
+            }
+            _ => None,
+        };
+
         let mut subtree = self.state.dom.split_sub_tree_between(
             &start_handle,
             0,
@@ -104,13 +120,30 @@ where
             children = new_children;
         }
 
+        let code_block = DomNode::new_code_block(children);
+
+        if let Some((first_index, last_index, child_count)) = quote_children {
+            if first_index == 0 && last_index + 1 == child_count {
+                // Every child was extracted, so the quote has been removed: add a new one.
+                self.state.dom.insert_at(
+                    &parent_handle,
+                    DomNode::new_quote(vec![code_block]),
+                );
+            } else {
+                // The quote kept its other children: insert the code block among them.
+                let insert_at = parent_handle.child_handle(first_index);
+                self.state.dom.insert_at(&insert_at, code_block);
+                self.merge_adjacent_code_blocks(&insert_at);
+            }
+            return self.create_update_replace_all();
+        }
+
         let insert_at_handle =
             self.state.dom.find_insert_handle_for_extracted_block_node(
                 &start_handle,
                 &parent_handle,
             );
 
-        let code_block = DomNode::new_code_block(children);
         if subtree.document_node().kind() == ListItem {
             self.state.dom.insert_at(
                 &insert_at_handle,
@@ -391,7 +424,52 @@ mod test {
     fn add_code_block_to_quote() {
         let mut model = cm("<blockquote><p>Quot|e</p></blockquote>");
         model.code_block();
-        assert_eq!(tx(&model), "<pre><code>Quot|e</code></pre>");
+        assert_eq!(
+            tx(&model),
+            "<blockquote><pre><code>Quot|e</code></pre></blockquote>"
+        );
+    }
+
+    #[test]
+    fn add_code_block_to_last_paragraph_of_quote_keeps_order() {
+        let mut model =
+            cm("<blockquote><p>line 1</p><p>{line 2}|</p></blockquote>");
+        model.code_block();
+        assert_eq!(
+            tx(&model),
+            "<blockquote><p>line 1</p><pre><code>{line 2}|</code></pre></blockquote>"
+        );
+    }
+
+    #[test]
+    fn add_code_block_to_middle_paragraph_of_quote_keeps_order() {
+        let mut model = cm(
+            "<blockquote><p>a</p><p>{b}|</p><p>c</p></blockquote>",
+        );
+        model.code_block();
+        assert_eq!(
+            tx(&model),
+            "<blockquote><p>a</p><pre><code>{b}|</code></pre><p>c</p></blockquote>"
+        );
+    }
+
+    #[test]
+    fn add_code_block_to_several_paragraphs_in_quote() {
+        let mut model =
+            cm("<blockquote><p>{one</p><p>two}|</p></blockquote>");
+        model.code_block();
+        assert_eq!(
+            tx(&model),
+            "<blockquote><pre><code>{one\ntwo}|</code></pre></blockquote>"
+        );
+    }
+
+    #[test]
+    fn remove_code_block_inside_quote_keeps_the_quote() {
+        let mut model =
+            cm("<blockquote><pre><code>Quot|e</code></pre></blockquote>");
+        model.code_block();
+        assert_eq!(tx(&model), "<blockquote><p>Quot|e</p></blockquote>");
     }
 
     #[test]
