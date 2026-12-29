@@ -159,9 +159,20 @@ where
                 start_handle.sub_handle_up_to(parent_handle.depth())
             };
 
-            if insert_at_handle.index_in_parent() > 0
-                && self.next_sibling(&insert_at_handle).is_some()
-            {
+            let should_skip = if parent_handle.is_root() {
+                // Only skip over the node at the insert position when part of it is still there
+                // after the split, i.e. when something before the first extracted leaf stayed
+                // behind. If that node was extracted entirely, the next sibling is a different
+                // node that must stay after the new block.
+                start_handle
+                    .raw()
+                    .iter()
+                    .skip(parent_handle.depth() + 1)
+                    .any(|&index| index > 0)
+            } else {
+                insert_at_handle.index_in_parent() > 0
+            };
+            if should_skip && self.next_sibling(&insert_at_handle).is_some() {
                 insert_at_handle = insert_at_handle.next_sibling();
             }
 

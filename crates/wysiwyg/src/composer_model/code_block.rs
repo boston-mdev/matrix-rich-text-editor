@@ -421,6 +421,18 @@ mod test {
     }
 
     #[test]
+    fn add_code_block_to_middle_paragraph_keeps_order() {
+        let mut model = cm(
+            "<p>Line 1</p><p>{Line 2}|</p><p>Line 3</p><p>Line 4</p>",
+        );
+        model.code_block();
+        assert_eq!(
+            tx(&model),
+            "<p>Line 1</p><pre><code>{Line 2}|</code></pre><p>Line 3</p><p>Line 4</p>"
+        );
+    }
+
+    #[test]
     fn add_code_block_to_quote() {
         let mut model = cm("<blockquote><p>Quot|e</p></blockquote>");
         model.code_block();
