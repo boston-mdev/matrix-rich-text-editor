@@ -49,6 +49,9 @@ data class StyleConfig(
  * It insets the background and tail icon, it doesn't change how the text wraps.
  * @property marginTop The margin above the quote, in dp.
  * @property marginBottom The margin below the quote, in dp.
+ * The top and bottom margins and paddings are made of extra line height, so they're only applied when
+ * displaying text (in `EditorStyledTextView`) and ignored in the editor, where they'd stretch the
+ * cursor and the selection.
  * @property paddingTop The space between the top of the quote and its first line of text, in dp.
  * @property paddingBottom The space between the last line of text and the bottom of the quote, in dp.
  * @property backgroundColor The background color of the quote.
@@ -64,8 +67,8 @@ data class QuoteStyleConfig(
     @Dimension(unit = Dimension.DP) val indicatorPadding: Float = 6f,
     @Dimension(unit = Dimension.DP) val marginLeft: Float = 0f,
     @Dimension(unit = Dimension.DP) val marginRight: Float = 0f,
-    @Dimension(unit = Dimension.DP) val marginTop: Float = 0f,
-    @Dimension(unit = Dimension.DP) val marginBottom: Float = 0f,
+    @Dimension(unit = Dimension.DP) val marginTop: Float = 8f,
+    @Dimension(unit = Dimension.DP) val marginBottom: Float = 8f,
     @Dimension(unit = Dimension.DP) val paddingTop: Float = 8f,
     @Dimension(unit = Dimension.DP) val paddingBottom: Float = 8f,
     @ColorInt val backgroundColor: Int = android.graphics.Color.TRANSPARENT,
@@ -92,6 +95,11 @@ data class BulletListStyleConfig(
  * @property horizontalPadding The horizontal padding to apply
  * @property verticalPadding The vertical padding to apply
  * @property relativeTextSize The relative font scale to apply to code text
+ * @property backgroundColor The background color of inline code, used to create the default background
+ * drawables below.
+ * @property cornerRadius The corner radius of the inline code background, in dp, used to create the
+ * default background drawables below. Note that `copy` keeps the drawables it already has, so pass them
+ * again (or create a new config) when changing the color or the radius of an existing config.
  * @property singleLineBg The background drawable to apply for single line code blocks
  * @property multiLineBgLeft The background drawable to apply for the left side of multi line inline code
  * @property multiLineBgMid The background drawable to apply for the middle of multi line inline code
@@ -101,10 +109,12 @@ data class InlineCodeStyleConfig(
     @Px val horizontalPadding: Int,
     @Px val verticalPadding: Int,
     val relativeTextSize: Float,
-    val singleLineBg: Drawable,
-    val multiLineBgLeft: Drawable,
-    val multiLineBgMid: Drawable,
-    val multiLineBgRight: Drawable,
+    @ColorInt val backgroundColor: Int = InlineCodeBackgrounds.DEFAULT_COLOR,
+    @Dimension(unit = Dimension.DP) val cornerRadius: Float = InlineCodeBackgrounds.DEFAULT_CORNER_RADIUS_DP,
+    val singleLineBg: Drawable = InlineCodeBackgrounds.singleLine(backgroundColor, cornerRadius),
+    val multiLineBgLeft: Drawable = InlineCodeBackgrounds.multiLineLeft(backgroundColor, cornerRadius),
+    val multiLineBgMid: Drawable = InlineCodeBackgrounds.multiLineMid(backgroundColor, cornerRadius),
+    val multiLineBgRight: Drawable = InlineCodeBackgrounds.multiLineRight(backgroundColor, cornerRadius),
 )
 
 /**

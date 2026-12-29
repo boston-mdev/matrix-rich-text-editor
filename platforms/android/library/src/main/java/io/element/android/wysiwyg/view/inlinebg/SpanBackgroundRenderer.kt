@@ -12,6 +12,8 @@ import android.graphics.drawable.Drawable
 import android.text.Layout
 import android.text.Spanned
 import io.element.android.wysiwyg.internal.view.getLineBottomWithoutPadding
+import io.element.android.wysiwyg.internal.view.getQuoteBottomSpacing
+import io.element.android.wysiwyg.internal.view.getQuoteTopSpacing
 import io.element.android.wysiwyg.internal.view.getLineTopWithoutPadding
 import kotlin.math.max
 import kotlin.math.min
@@ -53,22 +55,30 @@ internal abstract class SpanBackgroundRenderer(
      * Get the top offset of the line and add padding into account so that there is a gap between
      * top of the background and top of the text.
      *
+     * The extra height that quotes add around their text is left out, so the background only
+     * covers the line of text.
+     *
      * @param layout Layout object that contains the text
+     * @param text The text displayed by the layout
      * @param line line number
      */
-    protected fun getLineTop(layout: Layout, line: Int): Int {
-        return layout.getLineTopWithoutPadding(line) - verticalPadding
+    protected fun getLineTop(layout: Layout, text: Spanned, line: Int): Int {
+        return layout.getLineTopWithoutPadding(line) + layout.getQuoteTopSpacing(text, line) - verticalPadding
     }
 
     /**
      * Get the bottom offset of the line and add padding into account so that there is a gap between
      * bottom of the background and bottom of the text.
      *
+     * The extra height that quotes add around their text is left out, so the background only
+     * covers the line of text.
+     *
      * @param layout Layout object that contains the text
+     * @param text The text displayed by the layout
      * @param line line number
      */
-    protected fun getLineBottom(layout: Layout, line: Int): Int {
-        return layout.getLineBottomWithoutPadding(line) + verticalPadding
+    protected fun getLineBottom(layout: Layout, text: Spanned, line: Int): Int {
+        return layout.getLineBottomWithoutPadding(line) - layout.getQuoteBottomSpacing(text, line) + verticalPadding
     }
 }
 
@@ -96,8 +106,8 @@ internal class SingleLineRenderer(
         text: Spanned,
         spanType: Class<*>,
     ) {
-        val lineTop = getLineTop(layout, startLine)
-        val lineBottom = getLineBottom(layout, startLine)
+        val lineTop = getLineTop(layout, text, startLine)
+        val lineBottom = getLineBottom(layout, text, startLine)
         // get min of start/end for left, and max of start/end for right since we don't
         // the language direction
         val left = min(startOffset, endOffset)
@@ -144,14 +154,14 @@ internal class MultiLineRenderer(
             layout.getLineRight(startLine) + horizontalPadding
         }.toInt()
 
-        var lineBottom = getLineBottom(layout, startLine)
-        var lineTop = getLineTop(layout, startLine)
+        var lineBottom = getLineBottom(layout, text, startLine)
+        var lineTop = getLineTop(layout, text, startLine)
         drawStart(canvas, startOffset, lineTop, lineEndOffset, lineBottom)
 
         // for the lines in the middle draw the mid drawable
         for (line in startLine + 1 until endLine) {
-            lineTop = getLineTop(layout, line)
-            lineBottom = getLineBottom(layout, line)
+            lineTop = getLineTop(layout, text, line)
+            lineBottom = getLineBottom(layout, text, line)
             drawableMid.setBounds(
                 (layout.getLineLeft(line).toInt() - horizontalPadding),
                 lineTop,
@@ -168,8 +178,8 @@ internal class MultiLineRenderer(
         }.toInt()
 
         // draw the last line
-        lineBottom = getLineBottom(layout, endLine)
-        lineTop = getLineTop(layout, endLine)
+        lineBottom = getLineBottom(layout, text, endLine)
+        lineTop = getLineTop(layout, text, endLine)
 
         drawEnd(canvas, lineStartOffset, lineTop, endOffset, lineBottom)
     }

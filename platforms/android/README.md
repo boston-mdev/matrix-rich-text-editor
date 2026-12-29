@@ -71,6 +71,28 @@ In the View API, use `selectedTextColorsChangedListener` for the same updates.
 Regenerate the Android UniFFI bindings after changing the Rust FFI with
 `:library:generateDebugKotlinBindings` and `:library:generateReleaseKotlinBindings`.
 
+### Inline code style
+
+The background of inline code can be customized with a color (gray by default)
+and a corner radius (3dp by default):
+
+```kotlin
+RichTextEditorDefaults.style(
+    inlineCode = RichTextEditorDefaults.inlineCodeStyle(
+        backgroundColor = Color.LightGray,
+        cornerRadius = 8.dp,
+    ),
+)
+```
+
+For XML-based Views, set `inlineCodeBackgroundColor` and `inlineCodeCornerRadius`
+in the style used by the editor or styled text view. When using `StyleConfig`
+directly, pass `backgroundColor` and `cornerRadius` (in dp) to
+`InlineCodeStyleConfig`. The background drawables are created from them unless
+you pass your own (`singleLineBg`, `multiLineBgLeft`, `multiLineBgMid`,
+`multiLineBgRight`). Inline code that wraps to several lines only rounds the
+outer corners.
+
 ### Quote style
 
 The quote indicator, background, and optional quotation mark can be customized
@@ -109,12 +131,15 @@ val style = RichTextEditorDefaults.style(
 
 `QuoteStyleConfig` dimensions are in dp. The content indent is the sum of
 `marginLeft`, indicator width, and indicator padding.
-`marginLeft`, `marginRight`, `marginTop` and `marginBottom` (all 0 by default) add
-space around the quote, and `paddingTop` and `paddingBottom` (8 by default) add
+`marginLeft` and `marginRight` default to 0 and `marginTop` and `marginBottom`
+to 8. They add space around the quote, and `paddingTop` and `paddingBottom` (8 by default) add
 space inside it, between its edges and the first and last line of text. Left and
 right margins are mirrored in RTL. Android can't
 limit the right edge of a paragraph, so `marginRight` only insets the background
 and the quotation mark, it doesn't change how the text wraps.
+The top and bottom margins and paddings are made of extra line height, which would
+also stretch the cursor and the selection, so they only apply to displayed text
+(`EditorStyledTextView`) and are ignored in the editor.
 Text without an explicit color is drawn at `textAlpha` opacity (default 0.6)
 inside a quote, text with a color keeps that color.
 By default the background is transparent, the corner radius is zero, and the
@@ -142,8 +167,8 @@ used by the editor or styled text view:
     <item name="quoteIndicatorPadding">2dp</item>
     <item name="quoteMarginLeft">0dp</item>
     <item name="quoteMarginRight">0dp</item>
-    <item name="quoteMarginTop">0dp</item>
-    <item name="quoteMarginBottom">0dp</item>
+    <item name="quoteMarginTop">8dp</item>
+    <item name="quoteMarginBottom">8dp</item>
     <item name="quotePaddingTop">8dp</item>
     <item name="quotePaddingBottom">8dp</item>
     <item name="quoteBackgroundColor">#FFE0E0E0</item>

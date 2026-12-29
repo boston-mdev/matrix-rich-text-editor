@@ -8,6 +8,8 @@
     <attr name="codeBlockRelativeTextSize" format="float" />
     <attr name="inlineCodeHorizontalPadding" format="dimension" />
     <attr name="inlineCodeVerticalPadding" format="dimension" />
+    <attr name="inlineCodeBackgroundColor" format="color" />
+    <attr name="inlineCodeCornerRadius" format="dimension" />
     <attr name="inlineCodeSingleLineBg" format="reference" />
     <attr name="inlineCodeMultiLineBgLeft" format="reference" />
     <attr name="inlineCodeMultiLineBgMid" format="reference" />
@@ -37,6 +39,8 @@
         <attr name="codeBlockRelativeTextSize" />
         <attr name="inlineCodeHorizontalPadding" />
         <attr name="inlineCodeVerticalPadding" />
+        <attr name="inlineCodeBackgroundColor" />
+        <attr name="inlineCodeCornerRadius" />
         <attr name="inlineCodeSingleLineBg" />
         <attr name="inlineCodeMultiLineBgLeft" />
         <attr name="inlineCodeMultiLineBgMid" />
@@ -65,6 +69,8 @@
         <attr name="codeBlockRelativeTextSize" />
         <attr name="inlineCodeHorizontalPadding" />
         <attr name="inlineCodeVerticalPadding" />
+        <attr name="inlineCodeBackgroundColor" />
+        <attr name="inlineCodeCornerRadius" />
         <attr name="inlineCodeSingleLineBg" />
         <attr name="inlineCodeMultiLineBgLeft" />
         <attr name="inlineCodeMultiLineBgMid" />

@@ -12,6 +12,8 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.text.Layout
 import android.text.Spanned
+import io.element.android.wysiwyg.internal.view.getQuoteBottomSpacing
+import io.element.android.wysiwyg.internal.view.getQuoteTopSpacing
 
 /**
  * Helper class to render a single 'block' with a bordered round rectangle as its background.
@@ -35,8 +37,9 @@ internal class BlockRenderer(
     ) {
         val actualStartLine = startLine.coerceIn(0, layout.lineCount - 1)
         val actualEndLine = endLine.coerceIn(0, layout.lineCount - 1)
-        val top = layout.getLineTop(actualStartLine)
-        val bottom = layout.getLineBottom(actualEndLine)
+        // Quote margins/paddings inflate the line height; keep the block inside them.
+        val top = layout.getLineTop(actualStartLine) + layout.getQuoteTopSpacing(text, actualStartLine)
+        val bottom = layout.getLineBottom(actualEndLine) - layout.getQuoteBottomSpacing(text, actualEndLine)
         drawable.setBounds(
             if (leadingMargin > 0) leadingMargin - horizontalPadding else horizontalPadding,
             top + verticalPadding,

@@ -41,8 +41,8 @@ class QuoteStyleAttributeTest {
         // Default margins come from the editor styles
         assertThat(editorStyle.marginLeft, equalTo(0f))
         assertThat(editorStyle.marginRight, equalTo(0f))
-        assertThat(editorStyle.marginTop, equalTo(0f))
-        assertThat(editorStyle.marginBottom, equalTo(0f))
+        assertThat(editorStyle.marginTop, equalTo(8f))
+        assertThat(editorStyle.marginBottom, equalTo(8f))
         assertThat(editorStyle.paddingTop, equalTo(8f))
         assertThat(editorStyle.paddingBottom, equalTo(8f))
     }

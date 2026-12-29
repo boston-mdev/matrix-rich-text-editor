@@ -9,6 +9,8 @@ package io.element.android.wysiwyg.internal.view
 
 import android.os.Build
 import android.text.Layout
+import android.text.Spanned
+import io.element.android.wysiwyg.view.spans.QuoteSpan
 
 // Extension functions for Layout object
 
@@ -50,6 +52,30 @@ internal fun Layout.getLineBottomWithoutSpacing(line: Int): Int {
     }
 
     return lineBottomWithoutSpacing
+}
+
+/**
+ * The extra height that quotes add above [line] (their top margin and padding, when it's their first
+ * line). Backgrounds drawn behind the text of the line need to skip it.
+ */
+internal fun Layout.getQuoteTopSpacing(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    return text.getSpans(lineStart, lineEnd, QuoteSpan::class.java)
+        .filter { lineStart <= text.getSpanStart(it) }
+        .sumOf { it.topSpacing }
+}
+
+/**
+ * The extra height that quotes add below [line] (their bottom margin and padding, when it's their
+ * last line). Backgrounds drawn behind the text of the line need to skip it.
+ */
+internal fun Layout.getQuoteBottomSpacing(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    return text.getSpans(lineStart, lineEnd, QuoteSpan::class.java)
+        .filter { lineEnd >= text.getSpanEnd(it) }
+        .sumOf { it.bottomSpacing }
 }
 
 /**

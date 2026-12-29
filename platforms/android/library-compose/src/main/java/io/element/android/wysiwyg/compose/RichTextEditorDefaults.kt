@@ -24,8 +24,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.element.android.wysiwyg.display.TextDisplay
 
-private val defaultCodeCornerRadius = 4.dp
+private val defaultCodeCornerRadius = 3.dp
 private val defaultCodeBorderWidth = 1.dp
+private val DefaultInlineCodeBackgroundColor = Color(0xFF888888)
+private val DefaultInlineCodeCornerRadius = 3.dp
 
 
 /**
@@ -104,8 +106,8 @@ object RichTextEditorDefaults {
         indicatorPadding: Dp = 6.dp,
         marginLeft: Dp = 0.dp,
         marginRight: Dp = 0.dp,
-        marginTop: Dp = 0.dp,
-        marginBottom: Dp = 0.dp,
+        marginTop: Dp = 8.dp,
+        marginBottom: Dp = 8.dp,
         paddingTop: Dp = 8.dp,
         paddingBottom: Dp = 8.dp,
         backgroundColor: Color = Color.Transparent,
@@ -169,14 +171,22 @@ object RichTextEditorDefaults {
      * @param horizontalPadding The horizontal padding to apply
      * @param verticalPadding The vertical padding to apply
      * @param relativeTextSize The relative font scale to apply to code text
-     * @param background The background style to apply for single line code blocks
+     * @param backgroundColor The background color of the inline code, gray by default
+     * @param cornerRadius The corner radius of the inline code background, 5dp by default
+     * @param background The background style to apply for inline code, created from [backgroundColor]
+     * and [cornerRadius] by default
      */
     @Composable
     fun inlineCodeStyle(
-        horizontalPadding: Dp = 4.dp,
+        horizontalPadding: Dp = 2.dp,
         verticalPadding: Dp = 2.dp,
         relativeTextSize: Float = 0.85f,
-        background: InlineCodeBackgroundStyle = inlineCodeBackgroundStyle(),
+        backgroundColor: Color = DefaultInlineCodeBackgroundColor,
+        cornerRadius: Dp = DefaultInlineCodeCornerRadius,
+        background: InlineCodeBackgroundStyle = inlineCodeBackgroundStyle(
+            color = backgroundColor,
+            cornerRadius = cornerRadius,
+        ),
     ) = InlineCodeStyle(
         horizontalPadding = horizontalPadding,
         verticalPadding = verticalPadding,
@@ -277,14 +287,14 @@ object RichTextEditorDefaults {
     )
 
     /**
-     * Creates a default inline code background.
+     * Creates a default inline code background, gray with a 5dp corner radius and no border.
      */
     @Composable
     fun inlineCodeBackgroundStyle(
-        color: Color = MaterialTheme.colorScheme.secondaryContainer,
-        borderColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-        cornerRadius: Dp = defaultCodeCornerRadius,
-        borderWidth: Dp = defaultCodeBorderWidth,
+        color: Color = DefaultInlineCodeBackgroundColor,
+        borderColor: Color = Color.Transparent,
+        cornerRadius: Dp = DefaultInlineCodeCornerRadius,
+        borderWidth: Dp = 0.dp,
     ): InlineCodeBackgroundStyle {
         val density = LocalDensity.current
         return InlineCodeBackgroundStyle(

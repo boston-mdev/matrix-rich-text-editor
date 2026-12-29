@@ -17,6 +17,7 @@ import androidx.core.content.res.getDrawableOrThrow
 import androidx.core.content.res.getFloatOrThrow
 import io.element.android.wysiwyg.R
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
+import io.element.android.wysiwyg.view.InlineCodeBackgrounds
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
 import io.element.android.wysiwyg.view.QuoteStyleConfig
 
@@ -33,14 +34,22 @@ internal class EditorStyledTextViewAttributeReader(context: Context, attrs: Attr
             R.style.EditorStyledTextView
         )
         val density = context.resources.displayMetrics.density
+        val inlineCodeBackgroundColor = typedArray.getColorOrThrow(R.styleable.EditorStyledTextView_inlineCodeBackgroundColor)
+        val inlineCodeCornerRadius = typedArray.getDimensionOrThrow(R.styleable.EditorStyledTextView_inlineCodeCornerRadius) / density
         inlineCodeStyleConfig = InlineCodeStyleConfig(
             horizontalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_inlineCodeHorizontalPadding),
             verticalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_inlineCodeVerticalPadding),
             relativeTextSize = typedArray.getFloatOrThrow(R.styleable.EditorStyledTextView_inlineCodeRelativeTextSize),
-            singleLineBg = typedArray.getDrawableOrThrow(R.styleable.EditorStyledTextView_inlineCodeSingleLineBg),
-            multiLineBgLeft = typedArray.getDrawableOrThrow(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgLeft),
-            multiLineBgMid = typedArray.getDrawableOrThrow(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgMid),
-            multiLineBgRight = typedArray.getDrawableOrThrow(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgRight),
+            backgroundColor = inlineCodeBackgroundColor,
+            cornerRadius = inlineCodeCornerRadius,
+            singleLineBg = typedArray.getDrawable(R.styleable.EditorStyledTextView_inlineCodeSingleLineBg)
+                ?: InlineCodeBackgrounds.singleLine(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+            multiLineBgLeft = typedArray.getDrawable(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgLeft)
+                ?: InlineCodeBackgrounds.multiLineLeft(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+            multiLineBgMid = typedArray.getDrawable(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgMid)
+                ?: InlineCodeBackgrounds.multiLineMid(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+            multiLineBgRight = typedArray.getDrawable(R.styleable.EditorStyledTextView_inlineCodeMultiLineBgRight)
+                ?: InlineCodeBackgrounds.multiLineRight(inlineCodeBackgroundColor, inlineCodeCornerRadius),
         )
         codeBlockStyleConfig = CodeBlockStyleConfig(
             leadingMargin = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorStyledTextView_codeBlockLeadingMargin),

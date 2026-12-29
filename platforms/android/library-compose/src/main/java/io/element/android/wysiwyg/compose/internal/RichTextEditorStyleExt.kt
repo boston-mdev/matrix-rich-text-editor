@@ -98,6 +98,8 @@ internal fun InlineCodeStyle.toStyleConfig(context: Context): InlineCodeStyleCon
         horizontalPadding = with(density) { horizontalPadding.toPx().roundToInt() },
         verticalPadding = with(density) { verticalPadding.toPx().roundToInt() },
         relativeTextSize = relativeTextSize,
+        backgroundColor = background.singleLine.color.toArgb(),
+        cornerRadius = background.singleLine.cornerRadiusTopLeft.value,
         singleLineBg = background.singleLine.drawable,
         multiLineBgLeft = background.multiLineLeft.drawable,
         multiLineBgMid = background.multiLineMiddle.drawable,

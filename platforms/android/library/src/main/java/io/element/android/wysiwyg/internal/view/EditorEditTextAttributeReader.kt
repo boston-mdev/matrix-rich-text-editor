@@ -18,6 +18,7 @@ import androidx.core.content.res.getFloatOrThrow
 import io.element.android.wysiwyg.R
 import io.element.android.wysiwyg.view.BulletListStyleConfig
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
+import io.element.android.wysiwyg.view.InlineCodeBackgrounds
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
 import io.element.android.wysiwyg.view.PillStyleConfig
 import io.element.android.wysiwyg.view.QuoteStyleConfig
@@ -34,6 +35,8 @@ internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeS
             R.style.EditorEditText
         )
         val density = context.resources.displayMetrics.density
+        val inlineCodeBackgroundColor = typedArray.getColorOrThrow(R.styleable.EditorEditText_inlineCodeBackgroundColor)
+        val inlineCodeCornerRadius = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_inlineCodeCornerRadius) / density
         styleConfig = StyleConfig(
             bulletList = BulletListStyleConfig(
                 bulletGapWidth = typedArray.getDimensionOrThrow(R.styleable.EditorEditText_bulletGap),
@@ -43,10 +46,16 @@ internal class EditorEditTextAttributeReader(context: Context, attrs: AttributeS
                 horizontalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorEditText_inlineCodeHorizontalPadding),
                 verticalPadding = typedArray.getDimensionPixelSizeOrThrow(R.styleable.EditorEditText_inlineCodeVerticalPadding),
                 relativeTextSize = typedArray.getFloatOrThrow(R.styleable.EditorEditText_inlineCodeRelativeTextSize),
-                singleLineBg = typedArray.getDrawableOrThrow(R.styleable.EditorEditText_inlineCodeSingleLineBg),
-                multiLineBgLeft = typedArray.getDrawableOrThrow(R.styleable.EditorEditText_inlineCodeMultiLineBgLeft),
-                multiLineBgMid = typedArray.getDrawableOrThrow(R.styleable.EditorEditText_inlineCodeMultiLineBgMid),
-                multiLineBgRight = typedArray.getDrawableOrThrow(R.styleable.EditorEditText_inlineCodeMultiLineBgRight),
+                backgroundColor = inlineCodeBackgroundColor,
+                cornerRadius = inlineCodeCornerRadius,
+                singleLineBg = typedArray.getDrawable(R.styleable.EditorEditText_inlineCodeSingleLineBg)
+                    ?: InlineCodeBackgrounds.singleLine(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+                multiLineBgLeft = typedArray.getDrawable(R.styleable.EditorEditText_inlineCodeMultiLineBgLeft)
+                    ?: InlineCodeBackgrounds.multiLineLeft(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+                multiLineBgMid = typedArray.getDrawable(R.styleable.EditorEditText_inlineCodeMultiLineBgMid)
+                    ?: InlineCodeBackgrounds.multiLineMid(inlineCodeBackgroundColor, inlineCodeCornerRadius),
+                multiLineBgRight = typedArray.getDrawable(R.styleable.EditorEditText_inlineCodeMultiLineBgRight)
+                    ?: InlineCodeBackgrounds.multiLineRight(inlineCodeBackgroundColor, inlineCodeCornerRadius),
 
             ),
             codeBlock = CodeBlockStyleConfig(

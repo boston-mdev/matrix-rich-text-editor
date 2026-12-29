@@ -223,6 +223,9 @@ internal class HtmlToSpansParser(
     private fun SpannableStringBuilder.parseQuote(element: Element) {
         addLeadingLineBreakForBlockNode(element, addExtraNewline = false)
         val start = this.length
+        // The vertical margins and paddings are made of extra line height, which would also stretch
+        // the cursor and the selection of the editor, so they're only used to display messages.
+        val applyVerticalSpacing = !isEditor
         inSpansWithFlags(
             QuoteSpan(
                 indicatorColor = styleConfig.quote.indicatorColor,
@@ -237,10 +240,10 @@ internal class HtmlToSpansParser(
                 tailIconColor = styleConfig.quote.tailIconColor,
                 textAlpha = styleConfig.quote.textAlpha,
                 marginRight = styleConfig.quote.marginRight.dpToPx().toInt(),
-                marginTop = styleConfig.quote.marginTop.dpToPx().toInt(),
-                marginBottom = styleConfig.quote.marginBottom.dpToPx().toInt(),
-                paddingTop = styleConfig.quote.paddingTop.dpToPx().toInt(),
-                paddingBottom = styleConfig.quote.paddingBottom.dpToPx().toInt(),
+                marginTop = if (applyVerticalSpacing) styleConfig.quote.marginTop.dpToPx().toInt() else 0,
+                marginBottom = if (applyVerticalSpacing) styleConfig.quote.marginBottom.dpToPx().toInt() else 0,
+                paddingTop = if (applyVerticalSpacing) styleConfig.quote.paddingTop.dpToPx().toInt() else 0,
+                paddingBottom = if (applyVerticalSpacing) styleConfig.quote.paddingBottom.dpToPx().toInt() else 0,
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)
             flags = Spanned.SPAN_INCLUSIVE_EXCLUSIVE or (1 shl Spanned.SPAN_PRIORITY_SHIFT)

@@ -56,6 +56,7 @@ class HtmlToSpansParserTest {
         )
         val spanned = convertHtml(
             html = "<blockquote>quote</blockquote>",
+            isEditor = false,
             styleConfig = createFakeStyleConfig().copy(quote = quoteStyle),
         )
         val quoteSpan =
@@ -102,13 +103,27 @@ class HtmlToSpansParserTest {
     }
 
     @Test
+    fun verticalQuoteSpacingIsOnlyAppliedWhenNotEditing() {
+        fun extraHeight(isEditor: Boolean): Int {
+            val spanned = convertHtml("<blockquote>quote</blockquote>", isEditor = isEditor)
+            val span = spanned.getSpans(0, spanned.length, QuoteSpan::class.java).single()
+            val fm = Paint.FontMetricsInt().apply { top = -20; ascent = -18; descent = 5; bottom = 6 }
+            span.chooseHeight(spanned, 0, spanned.length, 0, 0, fm)
+            return (fm.descent - fm.ascent) - 23
+        }
+
+        assertThat(extraHeight(isEditor = true), equalTo(0))
+        assertThat(extraHeight(isEditor = false) > 0, equalTo(true))
+    }
+
+    @Test
     fun quoteDefaultMarginsAndTextAlpha() {
         val config = QuoteStyleConfig()
 
         assertThat(config.marginLeft, equalTo(0f))
         assertThat(config.marginRight, equalTo(0f))
-        assertThat(config.marginTop, equalTo(0f))
-        assertThat(config.marginBottom, equalTo(0f))
+        assertThat(config.marginTop, equalTo(8f))
+        assertThat(config.marginBottom, equalTo(8f))
         assertThat(config.paddingTop, equalTo(8f))
         assertThat(config.paddingBottom, equalTo(8f))
         assertThat(config.textAlpha, equalTo(0.6f))

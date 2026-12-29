@@ -121,6 +121,12 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
 
     override fun updateMeasureState(textPaint: TextPaint) {}
 
+    /** Extra height added above the first line of the quote by [chooseHeight]. */
+    internal val topSpacing: Int get() = marginTop + paddingTop
+
+    /** Extra height added below the last line of the quote by [chooseHeight]. */
+    internal val bottomSpacing: Int get() = marginBottom + paddingBottom
+
     override fun getLeadingMargin(first: Boolean): Int {
         return marginLeft + indicatorWidth + indicatorPadding
     }
@@ -141,15 +147,13 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         val spanStart = spanned.getSpanStart(this)
         val spanEnd = spanned.getSpanEnd(this)
         if (spanStart < 0) return
-        val extraTop = marginTop + paddingTop
-        val extraBottom = marginBottom + paddingBottom
-        if (start <= spanStart && extraTop > 0) {
-            fm.ascent -= extraTop
-            fm.top -= extraTop
+        if (start <= spanStart && topSpacing > 0) {
+            fm.ascent -= topSpacing
+            fm.top -= topSpacing
         }
-        if (end >= spanEnd && extraBottom > 0) {
-            fm.descent += extraBottom
-            fm.bottom += extraBottom
+        if (end >= spanEnd && bottomSpacing > 0) {
+            fm.descent += bottomSpacing
+            fm.bottom += bottomSpacing
         }
     }
 
