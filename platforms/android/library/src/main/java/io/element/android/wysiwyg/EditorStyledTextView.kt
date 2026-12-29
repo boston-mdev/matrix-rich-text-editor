@@ -12,6 +12,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.text.Layout
 import android.text.Spanned
+import io.element.android.wysiwyg.view.spans.QuoteSpan
 import android.text.style.URLSpan
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -225,12 +226,23 @@ open class EditorStyledTextView : AppCompatTextView {
         layout?.let { onTextLayout?.invoke(it) }
     }
 
+    /**
+     * Draws the backgrounds that go underneath the text, in the text's coordinate space. The quote
+     * goes first so the code backgrounds keep their own color on top of it.
+     */
+    protected open fun drawSpanBackgrounds(canvas: Canvas, text: Spanned, layout: Layout) {
+        for (quote in text.getSpans(0, text.length, QuoteSpan::class.java)) {
+            quote.backgroundDrawnByView = quote.drawBackgroundUnderText(canvas, layout, text)
+        }
+        codeBlockBgHelper.draw(canvas, text, layout)
+        inlineCodeBgHelper.draw(canvas, text, layout)
+    }
+
     override fun onDraw(canvas: Canvas) {
         // need to draw bg first so that text can be on top during super.onDraw()
         if (text is Spanned && layout != null && isInit) {
             canvas.withTranslation(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat()) {
-                codeBlockBgHelper.draw(canvas, text as Spanned, layout)
-                inlineCodeBgHelper.draw(canvas, text as Spanned, layout)
+                drawSpanBackgrounds(canvas, text as Spanned, layout)
             }
         }
         super.onDraw(canvas)

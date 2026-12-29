@@ -50,6 +50,13 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
     private val tailIconColor: Int
     private val textAlpha: Float
 
+    /**
+     * Set by the owning view when it paints this quote's background itself, before the inline code
+     * and code block backgrounds. Otherwise the (translucent) quote background would be painted
+     * over them and tint their color.
+     */
+    internal var backgroundDrawnByView = false
+
     private val paint = Paint()
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tailPaint = Paint()
@@ -157,6 +164,30 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         }
     }
 
+    /**
+     * Draws the quote background in one go, underneath the text. Returns false (and draws nothing)
+     * when the position can't be computed without the leading margin pass, for example when the
+     * quote is nested in another leading margin span; the background is then drawn with the text.
+     */
+    internal fun drawBackgroundUnderText(c: Canvas, layout: Layout, text: Spanned): Boolean {
+        val spanStart = text.getSpanStart(this)
+        val spanEnd = text.getSpanEnd(this)
+        if (spanStart < 0 || spanEnd <= spanStart || Color.alpha(backgroundColor) == 0) return false
+        val nested = text.getSpans(spanStart, spanStart + 1, LeadingMarginSpan::class.java).any { it !== this }
+        if (nested) return false
+        val firstLine = layout.getLineForOffset(spanStart)
+        val lastLine = layout.getLineForOffset(spanEnd - 1)
+        val top = (layout.getLineTop(firstLine) + marginTop).toFloat()
+        val bottom = (layout.getLineBottom(lastLine) - marginBottom).toFloat()
+        val ltr = layout.getParagraphDirection(firstLine) > 0
+        val left = if (ltr) marginLeft.toFloat() else marginRight.toFloat()
+        val right = if (ltr) (layout.width - marginRight).toFloat() else (layout.width - marginLeft).toFloat()
+        if (right <= left) return false
+        backgroundPaint.color = backgroundColor
+        c.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, backgroundPaint)
+        return true
+    }
+
     override fun drawLeadingMargin(
         c: Canvas,
         p: Paint,
@@ -193,7 +224,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
                 val saveCount = c.save()
                 // Draw each visible line's slice so scrolling does not hide the background.
                 c.clipRect(quoteLeft, top.toFloat(), quoteRight, bottom.toFloat())
-                if (Color.alpha(backgroundColor) != 0) {
+                if (Color.alpha(backgroundColor) != 0 && !backgroundDrawnByView) {
                     backgroundPaint.color = backgroundColor
                     c.drawRoundRect(quoteLeft, quoteTop, quoteRight, quoteBottom, cornerRadius, cornerRadius, backgroundPaint)
                 }
