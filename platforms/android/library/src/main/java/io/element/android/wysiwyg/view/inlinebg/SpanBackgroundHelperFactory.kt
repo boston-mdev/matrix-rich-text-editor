@@ -32,6 +32,7 @@ object SpanBackgroundHelperFactory {
             horizontalPadding = 0,
             verticalPadding = 0,
             drawable = styleConfig.backgroundDrawable,
+            endInset = styleConfig.endInset,
         )
     }
 }

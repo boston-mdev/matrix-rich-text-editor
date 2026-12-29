@@ -61,6 +61,10 @@ data class CodeBlockStyle(
     val verticalPadding: Dp,
     val relativeTextSize: Float,
     val background: CodeBackgroundStyle,
+    /** Extra padding above the first line, on top of [verticalPadding]. */
+    val topPadding: Dp = 0.dp,
+    /** Space between the end of the background and the end of the text area. */
+    val endInset: Dp = 0.dp,
 )
 
 data class InlineCodeStyle(

@@ -22,6 +22,7 @@ internal class BlockRenderer(
     private val drawable: Drawable,
     horizontalPadding: Int,
     verticalPadding: Int,
+    private val endInset: Int = 0,
 ): SpanBackgroundRenderer(horizontalPadding, verticalPadding) {
 
     override fun draw(
@@ -43,7 +44,7 @@ internal class BlockRenderer(
         drawable.setBounds(
             if (leadingMargin > 0) leadingMargin - horizontalPadding else horizontalPadding,
             top + verticalPadding,
-            layout.width - horizontalPadding * 2,
+            layout.width - horizontalPadding * 2 - endInset,
             bottom - verticalPadding * 2
         )
         drawable.draw(canvas)

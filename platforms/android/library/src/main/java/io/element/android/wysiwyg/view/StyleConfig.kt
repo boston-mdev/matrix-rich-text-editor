@@ -124,12 +124,16 @@ data class InlineCodeStyleConfig(
  * @property verticalPadding The vertical padding to apply
  * @property relativeTextSize The relative font scale to apply to code text
  * @property backgroundDrawable The background drawable to use
+ * @property topPadding Extra padding above the first line, on top of [verticalPadding]
+ * @property endInset Space between the end of the background and the end of the text area
  */
 data class CodeBlockStyleConfig(
     @Px val leadingMargin: Int,
     @Px val verticalPadding: Int,
     val relativeTextSize: Float,
     val backgroundDrawable: Drawable,
+    @Px val topPadding: Int = 0,
+    @Px val endInset: Int = 0,
 )
 
 /**

@@ -114,6 +114,8 @@ internal fun CodeBlockStyle.toStyleConfig(context: Context): CodeBlockStyleConfi
         verticalPadding = with(density) { verticalPadding.toPx().roundToInt() },
         relativeTextSize = relativeTextSize,
         backgroundDrawable = background.drawable,
+        topPadding = with(density) { topPadding.toPx().roundToInt() },
+        endInset = with(density) { endInset.toPx().roundToInt() },
     )
 }
 

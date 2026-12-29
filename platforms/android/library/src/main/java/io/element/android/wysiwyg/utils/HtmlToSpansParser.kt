@@ -261,6 +261,7 @@ internal class HtmlToSpansParser(
                 leadingMargin = styleConfig.codeBlock.leadingMargin,
                 verticalPadding = styleConfig.codeBlock.verticalPadding,
                 relativeSizeProportion = styleConfig.codeBlock.relativeTextSize,
+                topPadding = styleConfig.codeBlock.topPadding,
             )
         ) {
             append(element.wholeText())

@@ -158,11 +158,15 @@ object RichTextEditorDefaults {
         verticalPadding: Dp = 8.dp,
         relativeTextSize: Float = 0.85f,
         background: CodeBackgroundStyle = codeBlockBackgroundStyle(),
+        topPadding: Dp = 0.dp,
+        endInset: Dp = 0.dp,
     ) = CodeBlockStyle(
         leadingMargin = leadingMargin,
         verticalPadding = verticalPadding,
         relativeTextSize = relativeTextSize,
         background = background,
+        topPadding = topPadding,
+        endInset = endInset,
     )
 
     /**

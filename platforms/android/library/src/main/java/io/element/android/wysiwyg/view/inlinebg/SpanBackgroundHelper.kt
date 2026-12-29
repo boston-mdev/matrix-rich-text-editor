@@ -44,6 +44,7 @@ class SpanBackgroundHelper(
     drawableLeft: Drawable? = null,
     drawableMid: Drawable? = null,
     drawableRight: Drawable? = null,
+    private val endInset: Int = 0,
 ) {
     private var cache = mutableMapOf<SpanPosition, DrawPosition>()
 
@@ -70,6 +71,7 @@ class SpanBackgroundHelper(
             horizontalPadding = horizontalPadding,
             verticalPadding = verticalPadding,
             drawable = requireNotNull(drawable),
+            endInset = endInset,
         )
     }
 

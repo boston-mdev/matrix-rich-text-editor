@@ -26,6 +26,7 @@ class CodeBlockSpan(
     @Px private val verticalPadding: Int,
     @FloatRange(from = 0.0) relativeSizeProportion: Float =
         CodeSpanConstants.DEFAULT_RELATIVE_SIZE_PROPORTION,
+    @Px private val topPadding: Int = 0,
 ) : MetricAffectingSpan(), BlockSpan, LeadingMarginSpan, LineHeightSpan, UpdateAppearance,
     PlainAtRoomMentionDisplaySpan {
 
@@ -50,16 +51,23 @@ class CodeBlockSpan(
         text: CharSequence,
         start: Int,
         end: Int,
-        spanStart: Int,
+        spanStartV: Int,
         lineHeight: Int,
         fm: Paint.FontMetricsInt,
     ) {
         val spanned = text as Spanned
+        // The 4th parameter of chooseHeight is a vertical position, not a text offset, so the
+        // span's own start offset is what identifies its first line.
+        val spanStart = spanned.getSpanStart(this)
         val spanEnd = spanned.getSpanEnd(this)
+        // The span can begin on the line break that separates it from the previous paragraph, in
+        // which case its first line is the one right after it.
+        val firstLineStart =
+            if (spanStart < spanEnd && spanned[spanStart] == '\n') spanStart + 1 else spanStart
         // Add top padding to first line if needed
-        if (start == spanStart) {
-            fm.ascent -= verticalPadding
-            fm.top -= verticalPadding
+        if (start == firstLineStart) {
+            fm.ascent -= verticalPadding + topPadding
+            fm.top -= verticalPadding + topPadding
         }
         // Add bottom padding to last line if needed
         if (end >= spanEnd) {
