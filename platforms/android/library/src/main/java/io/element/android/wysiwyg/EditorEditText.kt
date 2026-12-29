@@ -49,6 +49,7 @@ import io.element.android.wysiwyg.view.inlinebg.SpanBackgroundHelper
 import io.element.android.wysiwyg.view.inlinebg.SpanBackgroundHelperFactory
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
+import io.element.android.wysiwyg.view.spans.QuoteSpan
 import io.element.android.wysiwyg.view.spans.ReuseSourceSpannableFactory
 import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
@@ -676,8 +677,13 @@ class EditorEditText : AppCompatEditText {
         // need to draw bg first so that text can be on top during super.onDraw()
         if (text is Spanned && layout != null) {
             canvas.withTranslation(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat()) {
-                inlineCodeBgHelper.draw(canvas, text as Spanned, layout)
-                codeBlockBgHelper.draw(canvas, text as Spanned, layout)
+                // The quote background goes first so it doesn't tint the code backgrounds drawn after.
+                val spanned = text as Spanned
+                for (quote in spanned.getSpans(0, spanned.length, QuoteSpan::class.java)) {
+                    quote.backgroundDrawnByView = quote.drawBackgroundUnderText(canvas, layout, spanned)
+                }
+                inlineCodeBgHelper.draw(canvas, spanned, layout)
+                codeBlockBgHelper.draw(canvas, spanned, layout)
             }
         }
         super.onDraw(canvas)
