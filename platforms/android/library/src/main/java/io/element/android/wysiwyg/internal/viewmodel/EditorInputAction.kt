@@ -25,7 +25,16 @@ internal sealed interface EditorInputAction {
      */
     data class ReplaceTextIn(val start: UInt, val end: UInt, val value: CharSequence): EditorInputAction
 
-    data class ReplaceTextWithColorShortcuts(val start: UInt, val end: UInt, val value: CharSequence): EditorInputAction
+    /**
+     * Replaces the text in the [start]..[end] selection and converts the completed shortcuts.
+     * Pasted text always converts every shortcut, typed text follows the editor's HandoverConfig.
+     */
+    data class ReplaceTextWithColorShortcuts(
+        val start: UInt,
+        val end: UInt,
+        val value: CharSequence,
+        val pasted: Boolean = false,
+    ): EditorInputAction
 
     /**
      * Replaces the text of the current suggestion range with the provided [value] in plain text.

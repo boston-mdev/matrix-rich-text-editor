@@ -190,6 +190,7 @@ private fun RealEditor(
 
                 applyDefaultStyle()
                 setColorMapper(state.colorMaper)
+                handoverConfig = state.handoverConfig
 
                 // Set initial HTML and selection based on the provided state
                 setHtml(state.internalHtml)
@@ -251,6 +252,7 @@ private fun RealEditor(
             view.typeface = typeface
             view.updateStyle(style.toStyleConfig(view.context), mentionDisplayHandler)
             view.rustErrorCollector = RustErrorCollector(onError)
+            view.handoverConfig = state.handoverConfig
 
             if (registerStateUpdates && state.hasFocus && !view.hasFocus()) {
                 state.hasFocus = view.requestFocus()

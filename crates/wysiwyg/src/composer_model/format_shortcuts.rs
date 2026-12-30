@@ -9,6 +9,45 @@ use crate::dom::nodes::DomNode;
 use crate::dom::unicode_string::UnicodeStrExt;
 use crate::{ComposerModel, InlineFormatType, Location, UnicodeString};
 
+/// Which typing shortcuts are applied while the user types. Pasting always uses
+/// [`HandoverConfig::default`], so pasted markdown is still converted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HandoverConfig {
+    pub bold: bool,
+    pub italic: bool,
+    pub inline_code: bool,
+    pub strike_through: bool,
+    pub code_block: bool,
+    pub link: bool,
+    pub text_color: bool,
+}
+
+impl Default for HandoverConfig {
+    fn default() -> Self {
+        Self {
+            bold: true,
+            italic: true,
+            inline_code: true,
+            strike_through: true,
+            code_block: true,
+            link: true,
+            text_color: true,
+        }
+    }
+}
+
+impl HandoverConfig {
+    fn enables(&self, format: &InlineFormatType) -> bool {
+        match format {
+            InlineFormatType::Bold => self.bold,
+            InlineFormatType::Italic => self.italic,
+            InlineFormatType::InlineCode => self.inline_code,
+            InlineFormatType::StrikeThrough => self.strike_through,
+            _ => false,
+        }
+    }
+}
+
 struct FormatShortcut {
     open: &'static str,
     close: &'static str,
@@ -145,6 +184,7 @@ where
         Some((handle, position, url))
     }
 
+    /// Independent of [`HandoverConfig`]: the reset applies whichever shortcuts are enabled.
     /// After a space has just been typed at the end of bold, italic, strike-through, inline code
     /// or a link, moves the space out of that format so the next text starts plain.
     /// Returns whether something changed.
@@ -199,7 +239,10 @@ where
 
     /// Looks for a complete shortcut whose closing delimiter ends exactly at the cursor, removes
     /// its delimiters and formats the text between them. Returns whether something was applied.
-    pub(crate) fn apply_format_shortcuts(&mut self) -> bool {
+    pub(crate) fn apply_format_shortcuts(
+        &mut self,
+        config: &HandoverConfig,
+    ) -> bool {
         let (start, end) = self.safe_selection();
         if start != end {
             return false;
@@ -242,7 +285,9 @@ where
         };
 
         let before_cursor = &text[..cursor_byte];
-        if let Some(without_close) = before_cursor.strip_suffix(')') {
+        if let Some(without_close) =
+            before_cursor.strip_suffix(')').filter(|_| config.link)
+        {
             if let Some(link) = parse_link(without_close) {
                 let open_start = position(link.open_byte);
                 let content_start = position(link.content_byte);
@@ -263,7 +308,8 @@ where
         }
 
         // Typing ``` starts a code block that wraps the rest of the line.
-        if before_cursor.ends_with("```")
+        if config.code_block
+            && before_cursor.ends_with("```")
             && !before_cursor[..cursor_byte - 3].ends_with('`')
         {
             let open_byte = cursor_byte - 3;
@@ -288,6 +334,9 @@ where
         }
 
         for shortcut in shortcuts() {
+            if !config.enables(&shortcut.format) {
+                continue;
+            }
             let before_cursor = &text[..cursor_byte];
             let Some(without_close) = before_cursor.strip_suffix(shortcut.close)
             else {
@@ -366,6 +415,25 @@ mod test {
                     pos,
                     pos,
                     &HashMap::new(),
+                )
+                .unwrap();
+        }
+    }
+
+    fn type_with(
+        model: &mut crate::ComposerModel<widestring::Utf16String>,
+        text: &str,
+        config: &super::HandoverConfig,
+    ) {
+        for ch in text.chars() {
+            let (pos, _) = model.safe_selection();
+            model
+                .replace_text_in_with_shortcuts(
+                    utf16(&ch.to_string()),
+                    pos,
+                    pos,
+                    &HashMap::new(),
+                    config,
                 )
                 .unwrap();
         }
@@ -492,5 +560,47 @@ mod test {
         let mut model = cm("|");
         type_text(&mut model, "****");
         assert_eq!(tx(&model), "****|");
+    }
+
+    #[test]
+    fn disabled_shortcuts_are_not_applied_while_typing() {
+        let config = super::HandoverConfig {
+            bold: false,
+            italic: false,
+            inline_code: false,
+            strike_through: false,
+            code_block: false,
+            link: false,
+            text_color: true,
+        };
+        let mut model = cm("|");
+        let text = "**a** _b_ `c` <del>d</del> [e](f) ```g";
+        type_with(&mut model, text, &config);
+        assert_eq!(tx(&model), format!("{text}|"));
+    }
+
+    #[test]
+    fn only_the_disabled_shortcut_is_skipped() {
+        let config = super::HandoverConfig {
+            bold: false,
+            ..Default::default()
+        };
+        let mut model = cm("|");
+        type_with(&mut model, "**a** _b_", &config);
+        assert_eq!(tx(&model), "**a** <em>b|</em>");
+    }
+
+    #[test]
+    fn pasting_markdown_is_still_converted() {
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_color_shortcuts(
+                utf16("**abc**"),
+                0,
+                0,
+                &HashMap::new(),
+            )
+            .unwrap();
+        assert_eq!(tx(&model), "<strong>abc|</strong>");
     }
 }

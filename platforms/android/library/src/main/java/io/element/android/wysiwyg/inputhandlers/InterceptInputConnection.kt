@@ -99,6 +99,7 @@ internal class InterceptInputConnection(
     override fun finishComposingText(): Boolean {
         val finished = super.finishComposingText()
         if (!finished) return false
+        if (!viewModel.handoverConfig.enabledQuote) return true
 
         val start = Selection.getSelectionStart(editable)
         val end = Selection.getSelectionEnd(editable)
@@ -242,7 +243,7 @@ internal class InterceptInputConnection(
                 }
             }
         }
-        if (!autoFormatQuote) return result
+        if (!autoFormatQuote || !viewModel.handoverConfig.enabledQuote) return result
         if (newText?.contains('\n') == true) {
             val replacement = result as? ComposerResult.ReplaceText ?: return result
             val spannedText = replacement.text as? Spanned ?: return result

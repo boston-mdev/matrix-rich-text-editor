@@ -27,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import io.element.android.wysiwyg.HandoverConfig
 import kotlinx.parcelize.Parcelize
 import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
@@ -47,6 +48,7 @@ import kotlin.coroutines.coroutineContext
  * @param initialLineCount The line count to initialise the state with.
  * @param initialFocus The focus value to initialise the state with.
  * @param initialSelection The indexes of the selection to initialise the state with.
+ * @param handoverConfig The typing shortcuts applied while the user types. Pasting still converts all of them.
  */
 @Stable
 class RichTextEditorState(
@@ -55,7 +57,10 @@ class RichTextEditorState(
     initialLineCount: Int = RichTextEditorDefaults.initialLineCount,
     initialFocus: Boolean = RichTextEditorDefaults.initialFocus,
     initialSelection: Pair<Int, Int> = RichTextEditorDefaults.initialSelection,
+    handoverConfig: HandoverConfig = HandoverConfig(),
 ) {
+    internal var handoverConfig: HandoverConfig by mutableStateOf(handoverConfig)
+
     // A unique key for the most recent view to subscribe
     internal var activeViewKey: Any? by mutableStateOf(-1)
 
@@ -389,6 +394,7 @@ fun rememberRichTextEditorState(
     initialLineCount: Int = RichTextEditorDefaults.initialLineCount,
     initialFocus: Boolean = RichTextEditorDefaults.initialFocus,
     initialSelection: Pair<Int, Int> = RichTextEditorDefaults.initialSelection,
+    handoverConfig: HandoverConfig = HandoverConfig(),
     fake: Boolean = false,
 ): RichTextEditorState {
     val state = rememberSaveable(saver = RichTextEditorStateSaver) {
@@ -397,8 +403,11 @@ fun rememberRichTextEditorState(
             initialLineCount = initialLineCount,
             initialFocus = initialFocus,
             initialSelection = initialSelection,
+            handoverConfig = handoverConfig,
         )
     }
+    // The config comes from the caller, so it is not part of the saved state.
+    state.handoverConfig = handoverConfig
 
     if (fake) {
         FakeViewConnection(state)

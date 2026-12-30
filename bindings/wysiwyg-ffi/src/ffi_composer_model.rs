@@ -22,6 +22,32 @@ pub struct ComposerModel {
     inner: Mutex<wysiwyg::ComposerModel<Utf16String>>,
 }
 
+/// Which typing shortcuts are applied while the user types.
+#[derive(Clone, Copy, Debug, uniffi::Record)]
+pub struct TypingShortcutConfig {
+    pub bold: bool,
+    pub italic: bool,
+    pub inline_code: bool,
+    pub strike_through: bool,
+    pub code_block: bool,
+    pub link: bool,
+    pub text_color: bool,
+}
+
+impl From<TypingShortcutConfig> for wysiwyg::HandoverConfig {
+    fn from(config: TypingShortcutConfig) -> Self {
+        Self {
+            bold: config.bold,
+            italic: config.italic,
+            inline_code: config.inline_code,
+            strike_through: config.strike_through,
+            code_block: config.code_block,
+            link: config.link,
+            text_color: config.text_color,
+        }
+    }
+}
+
 #[derive(Debug, uniffi::Error)]
 pub enum TextColorError {
     InvalidColor,
@@ -203,6 +229,25 @@ impl ComposerModel {
                     usize::try_from(end).unwrap(),
                     &color_mapper,
                 )?,
+        )))
+    }
+
+    pub fn replace_text_in_with_shortcuts(
+        self: &Arc<Self>,
+        new_text: String,
+        start: u32,
+        end: u32,
+        color_mapper: HashMap<String, String>,
+        config: TypingShortcutConfig,
+    ) -> Result<Arc<ComposerUpdate>, TextColorError> {
+        Ok(Arc::new(ComposerUpdate::from(
+            self.inner.lock().unwrap().replace_text_in_with_shortcuts(
+                Utf16String::from_str(&new_text),
+                usize::try_from(start).unwrap(),
+                usize::try_from(end).unwrap(),
+                &color_mapper,
+                &config.into(),
+            )?,
         )))
     }
 

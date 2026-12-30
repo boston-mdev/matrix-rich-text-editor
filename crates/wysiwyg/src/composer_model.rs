@@ -25,3 +25,4 @@ pub mod undo_redo;
 
 pub use base::ComposerModel;
 pub use format::TextColorError;
+pub use format_shortcuts::HandoverConfig;

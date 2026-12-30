@@ -9,8 +9,8 @@ use crate::dom::nodes::DomNode;
 use crate::dom::unicode_string::UnicodeStrExt;
 use crate::dom::{DomLocation, Range};
 use crate::{
-    ComposerModel, ComposerUpdate, DomHandle, Location, SuggestionPattern,
-    UnicodeString,
+    ComposerModel, ComposerUpdate, DomHandle, HandoverConfig, Location,
+    SuggestionPattern, UnicodeString,
 };
 use std::cmp::min;
 use std::collections::HashMap;
@@ -79,6 +79,7 @@ where
     }
 
     /// Replace user input and convert completed color shortcuts.
+    /// All shortcuts are enabled, which is what pasting uses.
     pub fn replace_text_in_with_color_shortcuts(
         &mut self,
         new_text: S,
@@ -86,15 +87,45 @@ where
         end: usize,
         color_mapper: &HashMap<String, String>,
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
-        let is_space = new_text.to_string() == " ";
-        let update = self.replace_text_with_color_shortcuts_only(
+        self.replace_text_in_with_shortcuts(
             new_text,
             start,
             end,
             color_mapper,
-        )?;
-        // `**bold**`, `_italic_`, `<del>strike</del>` and `` `code` `` are applied as they are typed.
-        if self.apply_format_shortcuts()
+            &HandoverConfig::default(),
+        )
+    }
+
+    /// Replace user input and convert the completed typing shortcuts that are
+    /// enabled in `config`.
+    pub fn replace_text_in_with_shortcuts(
+        &mut self,
+        new_text: S,
+        start: usize,
+        end: usize,
+        color_mapper: &HashMap<String, String>,
+        config: &HandoverConfig,
+    ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
+        let is_space = new_text.to_string() == " ";
+        let update = if config.text_color {
+            self.replace_text_with_color_shortcuts_only(
+                new_text,
+                start,
+                end,
+                color_mapper,
+            )?
+        } else {
+            self.push_state_to_history();
+            let text = new_text.to_string();
+            let update = self.do_replace_text_in(new_text, start, end);
+            if self.clear_colors_on_spaces(&text, start) {
+                self.create_update_replace_all()
+            } else {
+                update
+            }
+        };
+        // `**bold**`, `_italic_`, `<del>strike</del>`, `` `code` ``, links and ``` are applied as they are typed.
+        if self.apply_format_shortcuts(config)
             || (is_space && self.reset_formats_after_space())
         {
             Ok(self.create_update_replace_all_with_menu_state())

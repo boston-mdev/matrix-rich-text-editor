@@ -282,7 +282,7 @@ class EditorEditText : AppCompatEditText {
                 val pasteStart = selectionStart
                 val (start, end) = EditorIndexMapper.fromEditorToComposer(selectionStart, selectionEnd, editableText)
                     ?: return false
-                val action = EditorInputAction.ReplaceTextWithColorShortcuts(start, end, copiedString)
+                val action = EditorInputAction.ReplaceTextWithColorShortcuts(start, end, copiedString, pasted = true)
                 var result = viewModel.processInput(action)
                 val replacement = result as? ReplaceText
                 val formattedText = replacement?.text as? Spanned
@@ -471,6 +471,15 @@ class EditorEditText : AppCompatEditText {
     fun setColorMapper(colors: Map<String, String>) {
         viewModel.setColorMapper(colors)
     }
+
+    /**
+     * The typing shortcuts applied while the user types. Pasted text still converts every shortcut.
+     */
+    var handoverConfig: HandoverConfig
+        get() = viewModel.handoverConfig
+        set(value) {
+            viewModel.handoverConfig = value
+        }
 
     /**
      * Remove text colors from the selection where the document structure can be preserved.

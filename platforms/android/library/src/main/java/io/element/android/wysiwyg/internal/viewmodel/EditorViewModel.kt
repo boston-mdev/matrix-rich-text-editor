@@ -21,6 +21,7 @@ import io.element.android.wysiwyg.utils.RustErrorCollector
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
 import timber.log.Timber
+import io.element.android.wysiwyg.HandoverConfig
 import uniffi.wysiwyg_composer.ActionState
 import uniffi.wysiwyg_composer.ComposerAction
 import uniffi.wysiwyg_composer.ComposerModel
@@ -41,6 +42,8 @@ internal class EditorViewModel(
     var htmlConverter: HtmlConverter? = null
     private var composer: ComposerModelInterface? = provideComposer()
     private var colorMaper: Map<String, String> = emptyMap()
+
+    var handoverConfig: HandoverConfig = HandoverConfig()
 
     fun setColorMapper(colors: Map<String, String>) {
         require(colors.keys.all { it.isNotEmpty() && it.none { char -> char in "{}\n\r" } }) {
@@ -121,7 +124,17 @@ internal class EditorViewModel(
                 }
 
                 is EditorInputAction.ReplaceTextWithColorShortcuts ->
-                    composer?.replaceTextInWithColorShortcuts(action.value.toString(), action.start, action.end, colorMaper)
+                    if (action.pasted || handoverConfig.allEnabled) {
+                        composer?.replaceTextInWithColorShortcuts(action.value.toString(), action.start, action.end, colorMaper)
+                    } else {
+                        composer?.replaceTextInWithShortcuts(
+                            action.value.toString(),
+                            action.start,
+                            action.end,
+                            colorMaper,
+                            handoverConfig.toTypingShortcutConfig(),
+                        )
+                    }
 
                 is EditorInputAction.ReplaceTextSuggestion -> replaceTextSuggestion(action)
                 is EditorInputAction.InsertParagraph -> composer?.enter()
