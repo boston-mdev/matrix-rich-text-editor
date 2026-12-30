@@ -262,6 +262,31 @@ where
             }
         }
 
+        // Typing ``` starts a code block that wraps the rest of the line.
+        if before_cursor.ends_with("```")
+            && !before_cursor[..cursor_byte - 3].ends_with('`')
+        {
+            let open_byte = cursor_byte - 3;
+            let open_start = position(open_byte);
+            if self.is_plain_text_range(open_start, cursor) {
+                let rest_len = base + S::from(text.as_str()).len() - cursor;
+                self.do_replace_text_in(S::default(), open_start, cursor);
+                self.state.start = Location::from(open_start);
+                self.state.end = Location::from(open_start);
+                if open_byte > 0 {
+                    // Text before the fence stays in its own paragraph.
+                    self.enter();
+                }
+                let (block_start, _) = self.safe_selection();
+                self.state.start = Location::from(block_start);
+                self.state.end = Location::from(block_start + rest_len);
+                self.code_block();
+                let start = self.state.start;
+                self.state.end = start;
+                return true;
+            }
+        }
+
         for shortcut in shortcuts() {
             let before_cursor = &text[..cursor_byte];
             let Some(without_close) = before_cursor.strip_suffix(shortcut.close)
@@ -271,6 +296,12 @@ where
             let Some(open_byte) = without_close.rfind(shortcut.open) else {
                 continue;
             };
+            if shortcut.open == "`"
+                && without_close[..open_byte].ends_with('`')
+            {
+                // Part of a ``` fence, handled as a code block.
+                continue;
+            }
             let content_byte = open_byte + shortcut.open.len();
             let content = &without_close[content_byte..];
             if content.is_empty()
@@ -366,6 +397,31 @@ mod test {
         let mut model = cm("|");
         type_text(&mut model, "`abc`");
         assert_eq!(tx(&model), "<code>abc|</code>");
+    }
+
+    #[test]
+    fn typing_triple_backticks_at_line_start_applies_code_block() {
+        let mut model = cm("|");
+        type_text(&mut model, "```abc");
+        assert_eq!(tx(&model), "<pre><code>abc|</code></pre>");
+    }
+
+    #[test]
+    fn typing_triple_backticks_after_text_splits_the_code_block() {
+        let mut model = cm("|");
+        type_text(&mut model, "first ```abc");
+        let html = tx(&model);
+        assert!(html.contains("first"), "{html}");
+        assert!(html.ends_with("<pre><code>abc|</code></pre>"), "{html}");
+        assert!(!html.contains("```"), "{html}");
+    }
+
+    #[test]
+    fn typing_triple_backticks_wraps_the_rest_of_the_line() {
+        let mut model = cm("first |abc other");
+        type_text(&mut model, "```");
+        let html = tx(&model);
+        assert!(html.contains("<pre><code>|abc other</code></pre>"), "{html}");
     }
 
     #[test]
