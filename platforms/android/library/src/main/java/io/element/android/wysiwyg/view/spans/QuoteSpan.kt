@@ -169,7 +169,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
      * when the position can't be computed without the leading margin pass, for example when the
      * quote is nested in another leading margin span; the background is then drawn with the text.
      */
-    internal fun drawBackgroundUnderText(c: Canvas, layout: Layout, text: Spanned): Boolean {
+    internal fun drawBackgroundUnderText(c: Canvas, layout: Layout, text: Spanned, endExtra: Int = 0): Boolean {
         val spanStart = text.getSpanStart(this)
         val spanEnd = text.getSpanEnd(this)
         if (spanStart < 0 || spanEnd <= spanStart || Color.alpha(backgroundColor) == 0) return false
@@ -181,7 +181,7 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         val bottom = (layout.getLineBottom(lastLine) - marginBottom).toFloat()
         val ltr = layout.getParagraphDirection(firstLine) > 0
         val left = if (ltr) marginLeft.toFloat() else marginRight.toFloat()
-        val right = if (ltr) (layout.width - marginRight).toFloat() else (layout.width - marginLeft).toFloat()
+        val right = if (ltr) (layout.width - marginRight + endExtra).toFloat() else (layout.width - marginLeft).toFloat()
         if (right <= left) return false
         backgroundPaint.color = backgroundColor
         c.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, backgroundPaint)

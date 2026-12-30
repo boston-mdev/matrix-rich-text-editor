@@ -230,9 +230,13 @@ open class EditorStyledTextView : AppCompatTextView {
      * Draws the backgrounds that go underneath the text, in the text's coordinate space. The quote
      * goes first so the code backgrounds keep their own color on top of it.
      */
+    /** Extra width the quote background should cover past the text layout, in px. */
+    protected open fun quoteBackgroundEndExtra(): Int = 0
+
     protected open fun drawSpanBackgrounds(canvas: Canvas, text: Spanned, layout: Layout) {
         for (quote in text.getSpans(0, text.length, QuoteSpan::class.java)) {
-            quote.backgroundDrawnByView = quote.drawBackgroundUnderText(canvas, layout, text)
+            quote.backgroundDrawnByView =
+                quote.drawBackgroundUnderText(canvas, layout, text, quoteBackgroundEndExtra())
         }
         codeBlockBgHelper.draw(canvas, text, layout)
         inlineCodeBgHelper.draw(canvas, text, layout)
