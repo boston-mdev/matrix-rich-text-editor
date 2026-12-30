@@ -67,6 +67,8 @@ data class CodeBlockStyle(
     val endInset: Dp = 0.dp,
     /** The line number column on the left of the code, or null to hide it. */
     val lineColumn: LineColumnStyle? = null,
+    /** Space kept outside the background, above the first line and below the last one. */
+    val verticalMargin: Dp = 0.dp,
 )
 
 /** Style of the line number column of code blocks. Every line of the layout is numbered. */

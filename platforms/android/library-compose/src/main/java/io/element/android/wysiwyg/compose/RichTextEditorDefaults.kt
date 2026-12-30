@@ -161,6 +161,7 @@ object RichTextEditorDefaults {
         topPadding: Dp = 0.dp,
         endInset: Dp = 0.dp,
         lineColumn: LineColumnStyle? = null,
+        verticalMargin: Dp = 0.dp,
     ) = CodeBlockStyle(
         leadingMargin = leadingMargin,
         verticalPadding = verticalPadding,
@@ -169,6 +170,7 @@ object RichTextEditorDefaults {
         topPadding = topPadding,
         endInset = endInset,
         lineColumn = lineColumn,
+        verticalMargin = verticalMargin,
     )
 
     /**

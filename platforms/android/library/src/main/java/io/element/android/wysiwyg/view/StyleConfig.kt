@@ -129,6 +129,7 @@ data class InlineCodeStyleConfig(
  * @property topPadding Extra padding above the first line, on top of [verticalPadding]
  * @property endInset Space between the end of the background and the end of the text area
  * @property lineColumn The line number column on the left of the code, or null to hide it
+ * @property verticalMargin Space kept outside the background, above the first line and below the last one
  */
 data class CodeBlockStyleConfig(
     @Px val leadingMargin: Int,
@@ -138,6 +139,7 @@ data class CodeBlockStyleConfig(
     @Px val topPadding: Int = 0,
     @Px val endInset: Int = 0,
     val lineColumn: LineColumnStyleConfig? = null,
+    @Px val verticalMargin: Int = 0,
 )
 
 /**

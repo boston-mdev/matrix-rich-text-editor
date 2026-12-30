@@ -10,6 +10,7 @@ package io.element.android.wysiwyg.internal.view
 import android.os.Build
 import android.text.Layout
 import android.text.Spanned
+import io.element.android.wysiwyg.view.spans.CodeBlockSpan
 import io.element.android.wysiwyg.view.spans.QuoteSpan
 
 // Extension functions for Layout object
@@ -74,6 +75,24 @@ internal fun Layout.getQuoteBottomSpacing(text: Spanned, line: Int): Int {
     val lineStart = getLineStart(line)
     val lineEnd = getLineEnd(line)
     return text.getSpans(lineStart, lineEnd, QuoteSpan::class.java)
+        .filter { lineEnd >= text.getSpanEnd(it) }
+        .sumOf { it.bottomSpacing }
+}
+
+/** The extra height that code blocks add above [line] with their top margin, when it's their first line. */
+internal fun Layout.getCodeBlockTopSpacing(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    return text.getSpans(lineStart, lineEnd, CodeBlockSpan::class.java)
+        .filter { lineStart <= text.getSpanStart(it) }
+        .sumOf { it.topSpacing }
+}
+
+/** The extra height that code blocks add below [line] with their bottom margin, when it's their last line. */
+internal fun Layout.getCodeBlockBottomSpacing(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    return text.getSpans(lineStart, lineEnd, CodeBlockSpan::class.java)
         .filter { lineEnd >= text.getSpanEnd(it) }
         .sumOf { it.bottomSpacing }
 }

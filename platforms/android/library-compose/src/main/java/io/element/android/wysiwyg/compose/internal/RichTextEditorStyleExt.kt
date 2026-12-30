@@ -118,6 +118,7 @@ internal fun CodeBlockStyle.toStyleConfig(context: Context): CodeBlockStyleConfi
         backgroundDrawable = background.drawable,
         topPadding = with(density) { topPadding.toPx().roundToInt() },
         endInset = with(density) { endInset.toPx().roundToInt() },
+        verticalMargin = with(density) { verticalMargin.toPx().roundToInt() },
         lineColumn = lineColumn?.let {
             LineColumnStyleConfig(
                 textColor = it.textColor.toArgb(),

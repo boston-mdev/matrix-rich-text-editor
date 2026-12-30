@@ -14,6 +14,8 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.text.Layout
 import android.text.Spanned
+import io.element.android.wysiwyg.internal.view.getCodeBlockBottomSpacing
+import io.element.android.wysiwyg.internal.view.getCodeBlockTopSpacing
 import io.element.android.wysiwyg.internal.view.getQuoteBottomSpacing
 import io.element.android.wysiwyg.internal.view.getQuoteTopSpacing
 import io.element.android.wysiwyg.view.spans.CodeBlockSpan
@@ -42,8 +44,10 @@ internal class BlockRenderer(
         val actualStartLine = startLine.coerceIn(0, layout.lineCount - 1)
         val actualEndLine = endLine.coerceIn(0, layout.lineCount - 1)
         // Quote margins/paddings inflate the line height; keep the block inside them.
-        val top = layout.getLineTop(actualStartLine) + layout.getQuoteTopSpacing(text, actualStartLine)
-        val bottom = layout.getLineBottom(actualEndLine) - layout.getQuoteBottomSpacing(text, actualEndLine)
+        val top = layout.getLineTop(actualStartLine) + layout.getQuoteTopSpacing(text, actualStartLine) +
+            layout.getCodeBlockTopSpacing(text, actualStartLine)
+        val bottom = layout.getLineBottom(actualEndLine) - layout.getQuoteBottomSpacing(text, actualEndLine) -
+            layout.getCodeBlockBottomSpacing(text, actualEndLine)
         drawable.setBounds(
             if (leadingMargin > 0) leadingMargin - horizontalPadding else horizontalPadding,
             top + verticalPadding,

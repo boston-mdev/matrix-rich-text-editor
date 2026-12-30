@@ -243,8 +243,9 @@ internal class HtmlToSpansParser(
                 tailIconColor = styleConfig.quote.tailIconColor,
                 textAlpha = styleConfig.quote.textAlpha,
                 marginRight = styleConfig.quote.marginRight.dpToPx().toInt(),
-                marginTop = if (applyVerticalSpacing) styleConfig.quote.marginTop.dpToPx().toInt() else 0,
-                marginBottom = if (applyVerticalSpacing) styleConfig.quote.marginBottom.dpToPx().toInt() else 0,
+                // The margins are applied in the editor too, only the paddings are skipped there.
+                marginTop = styleConfig.quote.marginTop.dpToPx().toInt(),
+                marginBottom = styleConfig.quote.marginBottom.dpToPx().toInt(),
                 paddingTop = if (applyVerticalSpacing) styleConfig.quote.paddingTop.dpToPx().toInt() else 0,
                 paddingBottom = if (applyVerticalSpacing) styleConfig.quote.paddingBottom.dpToPx().toInt() else 0,
             ),
@@ -280,6 +281,7 @@ internal class HtmlToSpansParser(
                 lineNumberTextSize = lineColumn?.textSize ?: 0f,
                 lineNumberTextColor = lineColumn?.textColor ?: 0,
                 lineColumnBackgroundColor = lineColumn?.backgroundColor ?: 0,
+                verticalMargin = styleConfig.codeBlock.verticalMargin,
             )
         ) {
             append(element.wholeText())

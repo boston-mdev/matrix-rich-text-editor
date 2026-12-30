@@ -35,6 +35,8 @@ class CodeBlockSpan(
     private val lineNumberTextSize: Float = 0f,
     @ColorInt private val lineNumberTextColor: Int = 0,
     @ColorInt internal val lineColumnBackgroundColor: Int = 0,
+    /** Space kept outside the background, above the first line and below the last one. */
+    @Px private val verticalMargin: Int = 0,
 ) : MetricAffectingSpan(), BlockSpan, LeadingMarginSpan, LineHeightSpan, UpdateAppearance,
     PlainAtRoomMentionDisplaySpan {
 
@@ -68,6 +70,12 @@ class CodeBlockSpan(
     internal val lineColumnWidth: Int
         get() = if (gutterWidth > 0) leadingMargin + lineNumberWidth + leadingMargin else 0
 
+    /** Extra height above the first line that the background has to skip. */
+    internal val topSpacing: Int get() = verticalMargin
+
+    /** Extra height below the last line that the background has to skip. */
+    internal val bottomSpacing: Int get() = verticalMargin
+
     override fun getLeadingMargin(first: Boolean): Int {
         return leadingMargin + gutterWidth
     }
@@ -99,13 +107,13 @@ class CodeBlockSpan(
             if (spanStart < spanEnd && spanned[spanStart] == '\n') spanStart + 1 else spanStart
         // Add top padding to first line if needed
         if (start == firstLineStart) {
-            fm.ascent -= verticalPadding + topPadding
-            fm.top -= verticalPadding + topPadding
+            fm.ascent -= verticalPadding + topPadding + verticalMargin
+            fm.top -= verticalPadding + topPadding + verticalMargin
         }
         // Add bottom padding to last line if needed
         if (end >= spanEnd) {
-            fm.descent += verticalPadding
-            fm.bottom += verticalPadding
+            fm.descent += verticalPadding + verticalMargin
+            fm.bottom += verticalPadding + verticalMargin
         }
     }
 
