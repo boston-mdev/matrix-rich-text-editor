@@ -44,7 +44,8 @@ internal class BlockRenderer(
         drawable.setBounds(
             if (leadingMargin > 0) leadingMargin - horizontalPadding else horizontalPadding,
             top + verticalPadding,
-            layout.width - horizontalPadding * 2 - endInset,
+            // The view reserves 2 * endInset after the layout, so the background ends endInset past it.
+            layout.width - horizontalPadding * 2 + endInset,
             bottom - verticalPadding * 2
         )
         drawable.draw(canvas)

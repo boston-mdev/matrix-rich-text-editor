@@ -12,6 +12,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.text.Layout
 import android.text.Spanned
+import io.element.android.wysiwyg.view.spans.CodeBlockSpan
 import io.element.android.wysiwyg.view.spans.QuoteSpan
 import android.text.style.URLSpan
 import android.util.AttributeSet
@@ -230,8 +231,31 @@ open class EditorStyledTextView : AppCompatTextView {
      * Draws the backgrounds that go underneath the text, in the text's coordinate space. The quote
      * goes first so the code backgrounds keep their own color on top of it.
      */
+
+    private var hasCodeBlockSpan = false
+
+    /**
+     * Android has no trailing margin span, so the room between the text and the end of a code
+     * block's background is reserved as padding on the view instead (only while it holds one).
+     */
+    override fun getCompoundPaddingRight(): Int {
+        val reserved = if (hasCodeBlockSpan && this::styleConfig.isInitialized) {
+            styleConfig.codeBlock.endInset * 2
+        } else {
+            0
+        }
+        return super.getCompoundPaddingRight() + reserved
+    }
+
+    override fun onTextChanged(text: CharSequence?, start: Int, lengthBefore: Int, lengthAfter: Int) {
+        super.onTextChanged(text, start, lengthBefore, lengthAfter)
+        hasCodeBlockSpan = (text as? Spanned)
+            ?.getSpans(0, text.length, CodeBlockSpan::class.java)?.isNotEmpty() == true
+    }
+
     /** Extra width the quote background should cover past the text layout, in px. */
-    protected open fun quoteBackgroundEndExtra(): Int = 0
+    protected open fun quoteBackgroundEndExtra(): Int =
+        if (hasCodeBlockSpan && this::styleConfig.isInitialized) styleConfig.codeBlock.endInset else 0
 
     protected open fun drawSpanBackgrounds(canvas: Canvas, text: Spanned, layout: Layout) {
         for (quote in text.getSpans(0, text.length, QuoteSpan::class.java)) {

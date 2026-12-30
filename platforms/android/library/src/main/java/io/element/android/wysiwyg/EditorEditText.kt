@@ -49,6 +49,7 @@ import io.element.android.wysiwyg.view.inlinebg.SpanBackgroundHelper
 import io.element.android.wysiwyg.view.inlinebg.SpanBackgroundHelperFactory
 import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.models.LinkAction
+import io.element.android.wysiwyg.view.spans.CodeBlockSpan
 import io.element.android.wysiwyg.view.spans.QuoteSpan
 import io.element.android.wysiwyg.view.spans.ReuseSourceSpannableFactory
 import uniffi.wysiwyg_composer.ActionState
@@ -673,6 +674,31 @@ class EditorEditText : AppCompatEditText {
     internal fun testComposerCrashRecovery() =
         viewModel.testComposerCrashRecovery()
 
+
+    private var hasCodeBlockSpan = false
+
+    private fun quoteBackgroundEndExtra(): Int =
+        if (hasCodeBlockSpan && this::styleConfig.isInitialized) styleConfig.codeBlock.endInset else 0
+
+    /**
+     * Android has no trailing margin span, so the room between the text and the end of a code
+     * block's background is reserved as padding on the view instead (only while it holds one).
+     */
+    override fun getCompoundPaddingRight(): Int {
+        val reserved = if (hasCodeBlockSpan && this::styleConfig.isInitialized) {
+            styleConfig.codeBlock.endInset * 2
+        } else {
+            0
+        }
+        return super.getCompoundPaddingRight() + reserved
+    }
+
+    override fun onTextChanged(text: CharSequence?, start: Int, lengthBefore: Int, lengthAfter: Int) {
+        super.onTextChanged(text, start, lengthBefore, lengthAfter)
+        hasCodeBlockSpan = (text as? Spanned)
+            ?.getSpans(0, text.length, CodeBlockSpan::class.java)?.isNotEmpty() == true
+    }
+
     override fun onDraw(canvas: Canvas) {
         // need to draw bg first so that text can be on top during super.onDraw()
         if (text is Spanned && layout != null) {
@@ -680,7 +706,7 @@ class EditorEditText : AppCompatEditText {
                 // The quote background goes first so it doesn't tint the code backgrounds drawn after.
                 val spanned = text as Spanned
                 for (quote in spanned.getSpans(0, spanned.length, QuoteSpan::class.java)) {
-                    quote.backgroundDrawnByView = quote.drawBackgroundUnderText(canvas, layout, spanned)
+                    quote.backgroundDrawnByView = quote.drawBackgroundUnderText(canvas, layout, spanned, quoteBackgroundEndExtra())
                 }
                 inlineCodeBgHelper.draw(canvas, spanned, layout)
                 codeBlockBgHelper.draw(canvas, spanned, layout)
