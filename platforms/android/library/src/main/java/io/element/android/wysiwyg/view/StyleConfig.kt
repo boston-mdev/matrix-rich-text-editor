@@ -95,6 +95,7 @@ data class BulletListStyleConfig(
  * @property horizontalPadding The horizontal padding to apply
  * @property verticalPadding The vertical padding to apply
  * @property relativeTextSize The relative font scale to apply to code text
+ * @property margin Space kept outside the background, on both sides, between the inline code and the text around it
  * @property backgroundColor The background color of inline code, used to create the default background
  * drawables below.
  * @property cornerRadius The corner radius of the inline code background, in dp, used to create the
@@ -109,6 +110,7 @@ data class InlineCodeStyleConfig(
     @Px val horizontalPadding: Int,
     @Px val verticalPadding: Int,
     val relativeTextSize: Float,
+    @Px val margin: Int = 0,
     @ColorInt val backgroundColor: Int = InlineCodeBackgrounds.DEFAULT_COLOR,
     @Dimension(unit = Dimension.DP) val cornerRadius: Float = InlineCodeBackgrounds.DEFAULT_CORNER_RADIUS_DP,
     val singleLineBg: Drawable = InlineCodeBackgrounds.singleLine(backgroundColor, cornerRadius),

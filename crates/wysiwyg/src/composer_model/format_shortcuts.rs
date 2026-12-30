@@ -475,6 +475,173 @@ mod test {
     }
 
     #[test]
+    fn exiting_a_fence_code_block_with_enter_twice_then_typing_stays_outside() {
+        let mut model = cm("|");
+        type_text(&mut model, "```abc");
+        model.enter();
+        model.enter();
+        type_text(&mut model, "after");
+        let html = tx(&model);
+        assert_eq!(html, "<pre><code>abc</code></pre><p>after|</p>");
+        model.enter();
+        type_text(&mut model, "more");
+        let html = tx(&model);
+        assert_eq!(
+            html,
+            "<pre><code>abc</code></pre><p>after</p><p>more|</p>"
+        );
+    }
+
+    #[test]
+    fn toolbar_state_after_exiting_a_fence_code_block_is_not_code_block() {
+        use crate::ComposerAction;
+        let mut model = cm("|");
+        type_text(&mut model, "line 1");
+        model.enter();
+        type_text(&mut model, "```code");
+        assert!(model.action_is_reversed(ComposerAction::CodeBlock));
+        model.enter();
+        type_text(&mut model, "x");
+        model.enter();
+        assert!(model.action_is_reversed(ComposerAction::CodeBlock));
+        // Second enter on the empty line exits the code block.
+        let (pos, _) = model.safe_selection();
+        let update = model
+            .replace_text_in_with_color_shortcuts(
+                utf16("\n"),
+                pos,
+                pos,
+                &HashMap::new(),
+            )
+            .unwrap();
+        let html = tx(&model);
+        assert!(html.ends_with("</code></pre><p>&nbsp;|</p>"), "unexpected html: {html}");
+        assert!(
+            !model.action_is_reversed(ComposerAction::CodeBlock),
+            "code block still reversed after exit, update: {:?}",
+            update.menu_state
+        );
+        type_text(&mut model, "y");
+        assert!(
+            !model.action_is_reversed(ComposerAction::CodeBlock),
+            "code block reversed after typing outside: {}",
+            tx(&model)
+        );
+    }
+
+    #[test]
+    fn selecting_the_line_after_an_exited_fence_code_block_is_not_code_block() {
+        use crate::{ComposerAction, Location};
+        let mut model = cm("|");
+        type_text(&mut model, "line 1");
+        model.enter();
+        type_text(&mut model, "```code line 2");
+        model.enter();
+        type_text(&mut model, "code line 3");
+        model.enter();
+        model.enter();
+        type_text(&mut model, "out code line 4");
+        let html = tx(&model);
+        assert_eq!(
+            html,
+            "<p>line 1</p><pre><code>code line 2\ncode line 3</code></pre><p>out code line 4|</p>",
+            "unexpected html"
+        );
+        let (_, end) = model.safe_selection();
+        let line_len = "out code line 4".len();
+        let line_start = end - line_len;
+        for (from, to) in [
+            (line_start, end),
+            (line_start - 1, end),
+            (line_start + 1, end),
+            (end, end),
+            (line_start, line_start),
+        ] {
+            model.select(Location::from(from), Location::from(to));
+            assert!(
+                !model.action_is_reversed(ComposerAction::CodeBlock),
+                "code block reversed for selection {from}..{to} of {html}"
+            );
+        }
+    }
+
+    /// Mimics the Android toolbar: it only changes when an update carries a new menu state.
+    #[test]
+    fn toolbar_the_ui_receives_after_exiting_a_fence_code_block_is_not_code_block() {
+        use crate::action_state::ActionState;
+        use crate::{ComposerAction, Location, MenuState};
+        let mut ui: HashMap<ComposerAction, ActionState> = HashMap::new();
+        let mut run = |model: &mut crate::ComposerModel<widestring::Utf16String>,
+                       text: &str,
+                       ui: &mut HashMap<ComposerAction, ActionState>| {
+            let (pos, end) = model.safe_selection();
+            let update = model
+                .replace_text_in_with_color_shortcuts(
+                    utf16(text),
+                    pos,
+                    end,
+                    &HashMap::new(),
+                )
+                .unwrap();
+            if let MenuState::Update(u) = update.menu_state {
+                *ui = u.action_states;
+            }
+        };
+        let mut model = cm("|");
+        for text in ["l", "i", "n", "e", "\n", "`", "`", "`", "c", "\n", "d", "\n", "\n", "x", "y"] {
+            run(&mut model, text, &mut ui);
+        }
+        let html = tx(&model);
+        assert_eq!(
+            html,
+            "<p>line</p><pre><code>c\nd</code></pre><p>xy|</p>",
+            "unexpected html"
+        );
+        assert_ne!(
+            ui.get(&ComposerAction::CodeBlock),
+            Some(&ActionState::Reversed),
+            "toolbar still shows code block after exiting it"
+        );
+        // Selecting the last line also must not leave the toolbar on code block.
+        let (_, end) = model.safe_selection();
+        let update = model.select(Location::from(end - 2), Location::from(end));
+        if let MenuState::Update(u) = update.menu_state {
+            ui = u.action_states;
+        }
+        assert_ne!(
+            ui.get(&ComposerAction::CodeBlock),
+            Some(&ActionState::Reversed),
+            "toolbar shows code block when selecting the last line"
+        );
+    }
+
+    #[test]
+    fn exiting_an_empty_fence_code_block_then_typing_stays_outside() {
+        let mut model = cm("|");
+        type_text(&mut model, "```");
+        model.enter();
+        model.enter();
+        type_text(&mut model, "after");
+        let html = tx(&model);
+        assert!(!html.contains("<pre><code>after"), "unexpected html: {html}");
+        assert!(html.ends_with("<p>after|</p>"), "unexpected html: {html}");
+    }
+
+    #[test]
+    fn exiting_a_fence_code_block_after_text_then_typing_stays_outside() {
+        let mut model = cm("|");
+        type_text(&mut model, "first ```abc");
+        model.enter();
+        model.enter();
+        type_text(&mut model, "after");
+        let html = tx(&model);
+        assert_eq!(
+            html,
+            "<p>first&nbsp;</p><pre><code>abc</code></pre><p>after|</p>"
+        );
+    }
+
+    #[test]
     fn typing_triple_backticks_after_text_splits_the_code_block() {
         let mut model = cm("|");
         type_text(&mut model, "first ```abc");
@@ -576,7 +743,12 @@ mod test {
         let mut model = cm("|");
         let text = "**a** _b_ `c` <del>d</del> [e](f) ```g";
         type_with(&mut model, text, &config);
-        assert_eq!(tx(&model), format!("{text}|"));
+        // `tx` escapes `<` and misplaces the cursor marker, so compare the plain text instead.
+        assert_eq!(model.get_content_as_plain_text().to_string(), text);
+        let html = tx(&model);
+        for tag in ["<strong>", "<em>", "<code>", "<del>", "<a ", "<pre>"] {
+            assert!(!html.contains(tag), "unexpected {tag} in {html}");
+        }
     }
 
     #[test]

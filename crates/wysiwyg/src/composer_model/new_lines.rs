@@ -8,7 +8,9 @@ use crate::dom::nodes::dom_node::DomNodeKind::{
     Generic, Link, List, ListItem, Paragraph,
 };
 use crate::dom::{Dom, DomLocation};
-use crate::{ComposerModel, ComposerUpdate, DomNode, UnicodeString};
+use crate::{
+    ComposerModel, ComposerUpdate, DomNode, InlineFormatType, UnicodeString,
+};
 
 impl<S> ComposerModel<S>
 where
@@ -328,6 +330,11 @@ fn pre_process_sub_tree<S: UnicodeString>(sub_tree: &mut Dom<S>) {
     // link nodes in the sub_tree, but we don't want that as links shouldn't grow when we add text
     // to its last index
     sub_tree.remove_nodes_matching(&|n| n.kind() == Link && n.is_empty());
+    // Same for inline code: pressing enter at the end of it starts the new line as plain text
+    sub_tree.remove_nodes_matching(&|n| {
+        n.kind() == DomNodeKind::Formatting(InlineFormatType::InlineCode)
+            && n.is_empty()
+    });
 }
 
 #[cfg(test)]
@@ -368,6 +375,21 @@ mod test {
         let mut model = cm("🤗|");
         model.enter();
         assert_eq!(tx(&model), "<p>🤗</p><p>&nbsp;|</p>");
+    }
+
+    #[test]
+    fn enter_at_the_end_of_inline_code_continues_as_plain_text() {
+        let mut model = cm("<code>abc|</code>");
+        model.enter();
+        model.replace_text("x".into());
+        assert_eq!(tx(&model), "<p><code>abc</code></p><p>x|</p>");
+    }
+
+    #[test]
+    fn enter_in_the_middle_of_inline_code_keeps_the_format() {
+        let mut model = cm("<code>ab|c</code>");
+        model.enter();
+        assert_eq!(tx(&model), "<p><code>ab</code></p><p><code>|c</code></p>");
     }
 
     #[test]

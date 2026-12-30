@@ -28,6 +28,7 @@ import io.element.android.wysiwyg.view.models.InlineFormat
 import io.element.android.wysiwyg.view.spans.CodeBlockSpan
 import io.element.android.wysiwyg.view.spans.CustomMentionSpan
 import io.element.android.wysiwyg.view.spans.ExtraCharacterSpan
+import io.element.android.wysiwyg.view.spans.InlineCodeMarginSpan
 import io.element.android.wysiwyg.view.spans.InlineCodeSpan
 import io.element.android.wysiwyg.view.spans.LinkSpan
 import io.element.android.wysiwyg.view.spans.OrderedListSpan
@@ -330,12 +331,22 @@ internal class HtmlToSpansParser(
 
     private fun SpannableStringBuilder.parseInlineCode(element: Element) {
         if (element.parents().none { it.tagName() == "pre" }) {
+            val margin = if (isEditor) styleConfig.inlineCode.margin else 0
+            if (margin > 0 && isNotEmpty() && last() != '\n') appendInlineCodeMargin(margin)
             inSpans(InlineCodeSpan(relativeSizeProportion = styleConfig.inlineCode.relativeTextSize)) {
                 parseChildren(element)
             }
+            if (margin > 0) appendInlineCodeMargin(margin)
         } else {
             parseChildren(element)
         }
+    }
+
+    private fun SpannableStringBuilder.appendInlineCodeMargin(margin: Int) {
+        val index = length
+        append(InlineCodeMarginSpan.MARGIN_CHAR)
+        setSpan(ExtraCharacterSpan(), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(InlineCodeMarginSpan(margin), index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     private fun SpannableStringBuilder.parseLink(element: Element) {

@@ -193,11 +193,13 @@ object RichTextEditorDefaults {
             color = backgroundColor,
             cornerRadius = cornerRadius,
         ),
+        margin: Dp = 0.dp,
     ) = InlineCodeStyle(
         horizontalPadding = horizontalPadding,
         verticalPadding = verticalPadding,
         relativeTextSize = relativeTextSize,
         background = background,
+        margin = margin,
     )
 
     /**

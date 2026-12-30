@@ -107,6 +107,7 @@ where
         config: &HandoverConfig,
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
         let is_space = new_text.to_string() == " ";
+        let has_new_line = new_text.to_string().contains('\n');
         let update = if config.text_color {
             self.replace_text_with_color_shortcuts_only(
                 new_text,
@@ -128,6 +129,11 @@ where
         if self.apply_format_shortcuts(config)
             || (is_space && self.reset_formats_after_space())
         {
+            Ok(self.create_update_replace_all_with_menu_state())
+        } else if has_new_line {
+            // A new line can leave or enter a block (e.g. exiting a code block or a quote). The
+            // menu state is computed several times while the model changes, and the unchanged
+            // check would then drop the update the UI needs, so always send the final one.
             Ok(self.create_update_replace_all_with_menu_state())
         } else {
             Ok(update)

@@ -527,3 +527,67 @@ fn several_new_lines_inside_block_node_then_text() {
     model.replace_text_in("o".into(), 4, 4);
     assert_eq!(tx(&model), "<blockquote><p>Ok</p></blockquote><p>o|</p>");
 }
+
+#[test]
+fn text_typed_after_exiting_a_code_block_with_enter_is_not_in_the_code_block() {
+    let mut model = cm("<pre><code>Test\n|</code></pre>");
+    model.enter();
+    model.replace_text("after".into());
+    assert_eq!(tx(&model), "<pre><code>Test</code></pre><p>after|</p>");
+}
+
+#[test]
+fn text_typed_char_by_char_after_exiting_a_code_block_is_not_in_the_code_block() {
+    let mut model = cm("<pre><code>Test\n|</code></pre>");
+    model.enter();
+    for ch in "after".chars() {
+        model.replace_text(ch.to_string().as_str().into());
+    }
+    assert_eq!(tx(&model), "<pre><code>Test</code></pre><p>after|</p>");
+}
+
+#[test]
+fn text_typed_after_exiting_a_code_block_between_other_blocks_is_not_in_the_code_block() {
+    let mut model = cm("<p>before</p><pre><code>Test\n|</code></pre><p>end</p>");
+    model.enter();
+    model.replace_text("x".into());
+    assert_eq!(
+        tx(&model),
+        "<p>before</p><pre><code>Test</code></pre><p>x|</p><p>end</p>"
+    );
+}
+
+#[test]
+fn exiting_a_code_block_made_from_a_paragraph_and_typing_with_shortcuts_stays_outside() {
+    use std::collections::HashMap;
+    let mut model = cm("<p>first</p><p>line|</p>");
+    model.code_block();
+    for text in ["\n", "\n", "a", "b", " ", "c"] {
+        let (start, end) = model.safe_selection();
+        model
+            .replace_text_in_with_color_shortcuts(
+                text.into(),
+                start,
+                end,
+                &HashMap::new(),
+            )
+            .unwrap();
+    }
+    let html = tx(&model);
+    assert!(
+        html.ends_with("</code></pre><p>ab c|</p>"),
+        "unexpected html: {html}"
+    );
+}
+
+#[test]
+fn menu_state_after_exiting_a_code_block_is_not_code_or_inline_code() {
+    let mut model = cm("<p>line|</p>");
+    model.code_block();
+    model.enter();
+    model.enter();
+    model.replace_text("abc".into());
+    assert_eq!(tx(&model), "<pre><code>line</code></pre><p>abc|</p>");
+    assert!(!model.action_is_reversed(crate::ComposerAction::CodeBlock));
+    assert!(!model.action_is_reversed(crate::ComposerAction::InlineCode));
+}

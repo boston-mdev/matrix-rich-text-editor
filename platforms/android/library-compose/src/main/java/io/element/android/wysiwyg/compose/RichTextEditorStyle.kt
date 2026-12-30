@@ -83,6 +83,8 @@ data class InlineCodeStyle(
     val verticalPadding: Dp,
     val relativeTextSize: Float,
     val background: InlineCodeBackgroundStyle,
+    /** Space kept outside the background, on both sides, between the inline code and the text around it. */
+    val margin: Dp = 0.dp,
 )
 
 data class PillStyle(

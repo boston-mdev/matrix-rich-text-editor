@@ -101,6 +101,15 @@ internal class EditorViewModel(
             ::onComposerFailure
         ).getOrNull()
 
+        // TEMP DEBUG: remove once the toolbar state issue is understood.
+        android.util.Log.d(
+            "WysiwygDebug",
+            "select editor=$start..$end composer=$newStart..$newEnd " +
+                "extraChars=${(editable as? android.text.Spanned)?.let { sp -> sp.getSpans(0, sp.length, io.element.android.wysiwyg.view.spans.ExtraCharacterSpan::class.java).map { sp.getSpanStart(it) } }} " +
+                "editorLength=${editable.length} menu=${update?.menuState()?.let { m -> (m as? MenuState.Update)?.actionStates?.get(ComposerAction.CODE_BLOCK) ?: "keep" }} " +
+                "html=${getContentAsMessageHtml()}"
+        )
+
         handleComposerUpdates(update)
 
         composer?.log()

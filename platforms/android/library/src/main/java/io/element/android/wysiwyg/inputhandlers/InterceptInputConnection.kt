@@ -243,6 +243,16 @@ internal class InterceptInputConnection(
                 }
             }
         }
+        // TEMP DEBUG: remove once the "enter twice in a code block" issue is understood.
+        (result as? ComposerResult.ReplaceText)?.let { replaced ->
+            android.util.Log.d(
+                "WysiwygDebug",
+                "entry newText=${newText?.toString()?.replace("\n", "\\n")} editorRange=$start..$end " +
+                    "composing=${getComposingSpanStart(editable)}..${getComposingSpanEnd(editable)} " +
+                    "-> selection=${replaced.selection} text=${replaced.text.toString().replace("\n", "\\n")} " +
+                    "html=${viewModel.getContentAsMessageHtml()}"
+            )
+        }
         if (!autoFormatQuote || !viewModel.handoverConfig.enabledQuote) return result
         if (newText?.contains('\n') == true) {
             val replacement = result as? ComposerResult.ReplaceText ?: return result
