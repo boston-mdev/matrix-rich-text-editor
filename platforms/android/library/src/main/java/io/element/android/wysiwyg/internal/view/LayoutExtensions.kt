@@ -98,6 +98,35 @@ internal fun Layout.getCodeBlockBottomSpacing(text: Spanned, line: Int): Int {
 }
 
 /**
+ * The height that quotes and code blocks add above [line] to its text (margins and paddings), when it
+ * is their first line. The cursor must not cover it.
+ */
+internal fun Layout.getBlockExtraTop(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    val quotes = text.getSpans(lineStart, lineEnd, QuoteSpan::class.java)
+        .filter { lineStart <= text.getSpanStart(it) }
+        .sumOf { it.topSpacing }
+    val codeBlocks = text.getSpans(lineStart, lineEnd, CodeBlockSpan::class.java)
+        .filter { lineStart <= text.getSpanStart(it) }
+        .sumOf { it.topExtra }
+    return quotes + codeBlocks
+}
+
+/** Same as [getBlockExtraTop], for the height added below [line] when it is the last line of a block. */
+internal fun Layout.getBlockExtraBottom(text: Spanned, line: Int): Int {
+    val lineStart = getLineStart(line)
+    val lineEnd = getLineEnd(line)
+    val quotes = text.getSpans(lineStart, lineEnd, QuoteSpan::class.java)
+        .filter { lineEnd >= text.getSpanEnd(it) }
+        .sumOf { it.bottomSpacing }
+    val codeBlocks = text.getSpans(lineStart, lineEnd, CodeBlockSpan::class.java)
+        .filter { lineEnd >= text.getSpanEnd(it) }
+        .sumOf { it.bottomExtra }
+    return quotes + codeBlocks
+}
+
+/**
  * Get the line height of a line.
  */
 internal fun Layout.getLineHeight(line: Int): Int {

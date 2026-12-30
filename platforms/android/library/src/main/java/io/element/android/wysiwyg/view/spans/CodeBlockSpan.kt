@@ -76,6 +76,12 @@ class CodeBlockSpan(
     /** Extra height below the last line that the background has to skip. */
     internal val bottomSpacing: Int get() = verticalMargin
 
+    /** All the height added above the first line (padding and margin), that the cursor must not cover. */
+    internal val topExtra: Int get() = verticalPadding + topPadding + verticalMargin
+
+    /** All the height added below the last line (padding and margin), that the cursor must not cover. */
+    internal val bottomExtra: Int get() = verticalPadding + verticalMargin
+
     override fun getLeadingMargin(first: Boolean): Int {
         return leadingMargin + gutterWidth
     }

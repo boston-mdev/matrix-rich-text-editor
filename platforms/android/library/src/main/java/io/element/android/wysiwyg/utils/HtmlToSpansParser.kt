@@ -228,7 +228,6 @@ internal class HtmlToSpansParser(
         val start = this.length
         // The vertical margins and paddings are made of extra line height, which would also stretch
         // the cursor and the selection of the editor, so they're only used to display messages.
-        val applyVerticalSpacing = !isEditor
         inSpansWithFlags(
             QuoteSpan(
                 indicatorColor = styleConfig.quote.indicatorColor,
@@ -246,8 +245,8 @@ internal class HtmlToSpansParser(
                 // The margins are applied in the editor too, only the paddings are skipped there.
                 marginTop = styleConfig.quote.marginTop.dpToPx().toInt(),
                 marginBottom = styleConfig.quote.marginBottom.dpToPx().toInt(),
-                paddingTop = if (applyVerticalSpacing) styleConfig.quote.paddingTop.dpToPx().toInt() else 0,
-                paddingBottom = if (applyVerticalSpacing) styleConfig.quote.paddingBottom.dpToPx().toInt() else 0,
+                paddingTop = styleConfig.quote.paddingTop.dpToPx().toInt(),
+                paddingBottom = styleConfig.quote.paddingBottom.dpToPx().toInt(),
             ),
             // Used to blockquote always wraps any internal block element (list, code block, etc.)
             flags = Spanned.SPAN_INCLUSIVE_EXCLUSIVE or (1 shl Spanned.SPAN_PRIORITY_SHIFT)

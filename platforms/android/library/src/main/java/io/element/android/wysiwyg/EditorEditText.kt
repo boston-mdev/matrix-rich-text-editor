@@ -36,6 +36,9 @@ import io.element.android.wysiwyg.inputhandlers.InterceptInputConnection
 import io.element.android.wysiwyg.internal.display.MemoizingMentionDisplayHandler
 import io.element.android.wysiwyg.internal.utils.UriContentListener
 import io.element.android.wysiwyg.internal.view.EditorEditTextAttributeReader
+import io.element.android.wysiwyg.internal.view.LineAwareCursorDrawable
+import io.element.android.wysiwyg.internal.view.getBlockExtraBottom
+import io.element.android.wysiwyg.internal.view.getBlockExtraTop
 import io.element.android.wysiwyg.internal.view.viewModel
 import io.element.android.wysiwyg.internal.viewmodel.ComposerResult.ReplaceText
 import io.element.android.wysiwyg.internal.viewmodel.EditorInputAction
@@ -106,6 +109,12 @@ class EditorEditText : AppCompatEditText {
 
     private var isInitialized = false
 
+    private val selectionPath = android.graphics.Path()
+    private val selectionPaint = android.graphics.Paint()
+
+    /** The color the platform would use to highlight the selection, which the view draws itself. */
+    private var selectionHighlightColor: Int = 0
+
     constructor(context: Context) : this(context, null)
 
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
@@ -120,7 +129,24 @@ class EditorEditText : AppCompatEditText {
         setSpannableFactory(spannableFactory)
         addHardwareKeyInterceptor()
 
+        // The view draws the selection itself, see drawSelectionOnTextOnly.
+        selectionHighlightColor = highlightColor
+        setHighlightColor(android.graphics.Color.TRANSPARENT)
+
         isInitialized = true
+    }
+
+    /**
+     * Keeps the cursor on the text of its line, so it doesn't cover the margins and paddings that quotes
+     * and code blocks add to their first and last lines.
+     */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    override fun setTextCursorDrawable(cursorDrawable: android.graphics.drawable.Drawable?) {
+        val wrapped = when (cursorDrawable) {
+            null, is LineAwareCursorDrawable -> cursorDrawable
+            else -> LineAwareCursorDrawable(cursorDrawable, this)
+        }
+        super.setTextCursorDrawable(wrapped)
     }
 
     fun interface OnSelectionChangeListener {
@@ -719,9 +745,44 @@ class EditorEditText : AppCompatEditText {
                 }
                 inlineCodeBgHelper.draw(canvas, spanned, layout)
                 codeBlockBgHelper.draw(canvas, spanned, layout)
+                drawSelectionOnTextOnly(canvas, spanned)
             }
         }
         super.onDraw(canvas)
+    }
+
+    override fun setHighlightColor(color: Int) {
+        if (isInitialized && color != android.graphics.Color.TRANSPARENT) {
+            selectionHighlightColor = color
+            super.setHighlightColor(android.graphics.Color.TRANSPARENT)
+        } else {
+            super.setHighlightColor(color)
+        }
+    }
+
+    /**
+     * Draws the selection highlight without the extra height that quotes and code blocks add to their first
+     * and last lines (margins and paddings), which the platform would cover too.
+     */
+    private fun drawSelectionOnTextOnly(canvas: Canvas, spanned: Spanned) {
+        val layout = layout ?: return
+        if (!isFocused && !isPressed) return
+        val start = minOf(selectionStart, selectionEnd)
+        val end = maxOf(selectionStart, selectionEnd)
+        if (start < 0 || start == end || end > spanned.length) return
+
+        selectionPath.rewind()
+        layout.getSelectionPath(start, end, selectionPath)
+        selectionPaint.color = selectionHighlightColor
+        for (line in layout.getLineForOffset(start)..layout.getLineForOffset(end)) {
+            val top = layout.getLineTop(line) + layout.getBlockExtraTop(spanned, line)
+            val bottom = layout.getLineBottom(line) - layout.getBlockExtraBottom(spanned, line)
+            if (bottom <= top) continue
+            canvas.save()
+            canvas.clipRect(-layout.width.toFloat(), top.toFloat(), layout.width * 2f, bottom.toFloat())
+            canvas.drawPath(selectionPath, selectionPaint)
+            canvas.restore()
+        }
     }
 
     override fun setSelection(start: Int, stop: Int) {
