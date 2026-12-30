@@ -113,7 +113,8 @@ internal class SingleLineRenderer(
         val left = min(startOffset, endOffset)
         val right = max(startOffset, endOffset)
         val width = canvas.width
-        drawable.setBounds(max(left, 0), lineTop, min(right, width), lineBottom)
+        // The padding may reach past the text area, into the room the view keeps for it.
+        drawable.setBounds(max(left, -horizontalPadding), lineTop, min(right, width), lineBottom)
         drawable.draw(canvas)
     }
 }
@@ -196,10 +197,10 @@ internal class MultiLineRenderer(
     private fun drawStart(canvas: Canvas, start: Int, top: Int, end: Int, bottom: Int) {
         val width = canvas.width
         if (start > end) {
-            drawableRight.setBounds(max(end, 0), top, min(start, width), bottom)
+            drawableRight.setBounds(max(end, -horizontalPadding), top, min(start, width), bottom)
             drawableRight.draw(canvas)
         } else {
-            drawableLeft.setBounds(max(start, 0), top, min(end, width), bottom)
+            drawableLeft.setBounds(max(start, -horizontalPadding), top, min(end, width), bottom)
             drawableLeft.draw(canvas)
         }
     }
@@ -216,10 +217,10 @@ internal class MultiLineRenderer(
     private fun drawEnd(canvas: Canvas, start: Int, top: Int, end: Int, bottom: Int) {
         val width = canvas.width
         if (start > end) {
-            drawableLeft.setBounds(max(end, 0), top, min(start, width), bottom)
+            drawableLeft.setBounds(max(end, -horizontalPadding), top, min(start, width), bottom)
             drawableLeft.draw(canvas)
         } else {
-            drawableRight.setBounds(max(start, 0), top, min(end, width), bottom)
+            drawableRight.setBounds(max(start, -horizontalPadding), top, min(end, width), bottom)
             drawableRight.draw(canvas)
         }
     }
