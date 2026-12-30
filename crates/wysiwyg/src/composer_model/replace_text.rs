@@ -86,6 +86,30 @@ where
         end: usize,
         color_mapper: &HashMap<String, String>,
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
+        let is_space = new_text.to_string() == " ";
+        let update = self.replace_text_with_color_shortcuts_only(
+            new_text,
+            start,
+            end,
+            color_mapper,
+        )?;
+        // `**bold**`, `_italic_`, `<del>strike</del>` and `` `code` `` are applied as they are typed.
+        if self.apply_format_shortcuts()
+            || (is_space && self.reset_formats_after_space())
+        {
+            Ok(self.create_update_replace_all_with_menu_state())
+        } else {
+            Ok(update)
+        }
+    }
+
+    fn replace_text_with_color_shortcuts_only(
+        &mut self,
+        new_text: S,
+        start: usize,
+        end: usize,
+        color_mapper: &HashMap<String, String>,
+    ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
         if color_mapper.keys().any(|name| {
             name.is_empty() || name.contains(['{', '}', '\n', '\r'])
         }) {

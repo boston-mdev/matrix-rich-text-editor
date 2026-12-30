@@ -448,7 +448,7 @@ where
         }
     }
 
-    fn unformat_range(
+    pub(crate) fn unformat_range(
         &mut self,
         start: usize,
         end: usize,

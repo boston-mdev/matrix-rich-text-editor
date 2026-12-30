@@ -10,6 +10,7 @@ pub mod delete_text;
 pub mod example_format;
 pub mod format;
 mod format_inline_code;
+mod format_shortcuts;
 pub mod hyperlinks;
 pub mod lists;
 pub mod mentions;
