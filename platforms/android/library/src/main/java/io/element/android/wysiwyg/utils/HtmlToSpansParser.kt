@@ -9,6 +9,7 @@
 package io.element.android.wysiwyg.utils
 
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.SpannableStringBuilder
@@ -40,6 +41,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import timber.log.Timber
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -256,12 +258,27 @@ internal class HtmlToSpansParser(
     private fun SpannableStringBuilder.parseCodeBlock(element: Element) {
         addLeadingLineBreakForBlockNode(element)
         val start = this.length
+        val lineColumn = styleConfig.codeBlock.lineColumn
+        // Wrapping is unknown here, so the column is sized for up to three wrapped lines per line of code.
+        val lineNumberWidth = lineColumn?.let {
+            val lineCount = element.wholeText().trimEnd('\n').count { char -> char == '\n' } + 1
+            val paint = Paint().apply {
+                typeface = Typeface.MONOSPACE
+                textSize = it.textSize
+            }
+            ceil(paint.measureText("0") * (lineCount * 3).toString().length).toInt()
+        } ?: 0
         inSpans(
             CodeBlockSpan(
                 leadingMargin = styleConfig.codeBlock.leadingMargin,
                 verticalPadding = styleConfig.codeBlock.verticalPadding,
                 relativeSizeProportion = styleConfig.codeBlock.relativeTextSize,
                 topPadding = styleConfig.codeBlock.topPadding,
+                lineNumberWidth = lineNumberWidth,
+                lineNumberGap = lineColumn?.gap ?: 0,
+                lineNumberTextSize = lineColumn?.textSize ?: 0f,
+                lineNumberTextColor = lineColumn?.textColor ?: 0,
+                lineColumnBackgroundColor = lineColumn?.backgroundColor ?: 0,
             )
         ) {
             append(element.wholeText())

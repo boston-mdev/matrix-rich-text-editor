@@ -9,11 +9,14 @@
 package io.element.android.wysiwyg.view.inlinebg
 
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.text.Layout
 import android.text.Spanned
 import io.element.android.wysiwyg.internal.view.getQuoteBottomSpacing
 import io.element.android.wysiwyg.internal.view.getQuoteTopSpacing
+import io.element.android.wysiwyg.view.spans.CodeBlockSpan
 
 /**
  * Helper class to render a single 'block' with a bordered round rectangle as its background.
@@ -49,6 +52,40 @@ internal class BlockRenderer(
             bottom - verticalPadding * 2
         )
         drawable.draw(canvas)
+        drawLineColumn(canvas, layout, text, actualStartLine, actualEndLine)
+    }
+
+    /** The line number column: a strip on the left of the block, inside its border. */
+    private fun drawLineColumn(
+        canvas: Canvas,
+        layout: Layout,
+        text: Spanned,
+        startLine: Int,
+        endLine: Int,
+    ) {
+        val span = text.getSpans(
+            layout.getLineStart(startLine),
+            layout.getLineEnd(endLine),
+            CodeBlockSpan::class.java,
+        ).firstOrNull() ?: return
+        val columnWidth = span.lineColumnWidth
+        if (columnWidth <= 0) return
+        val bounds = drawable.bounds
+        val density = layout.paint.density.takeIf { it > 0f } ?: 1f
+        val inset = density
+        val radius = 3f * density
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = span.lineColumnBackgroundColor }
+        val columnRight = bounds.left + columnWidth
+        canvas.save()
+        canvas.clipRect(bounds.left.toFloat(), bounds.top.toFloat(), columnRight.toFloat(), bounds.bottom.toFloat())
+        // Extends past the clip on the right so only the left corners are rounded.
+        canvas.drawRoundRect(
+            RectF(bounds.left + inset, bounds.top + inset, columnRight + radius, bounds.bottom - inset),
+            radius,
+            radius,
+            paint,
+        )
+        canvas.restore()
     }
 
 }

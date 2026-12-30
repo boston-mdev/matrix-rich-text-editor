@@ -126,6 +126,7 @@ data class InlineCodeStyleConfig(
  * @property backgroundDrawable The background drawable to use
  * @property topPadding Extra padding above the first line, on top of [verticalPadding]
  * @property endInset Space between the end of the background and the end of the text area
+ * @property lineColumn The line number column on the left of the code, or null to hide it
  */
 data class CodeBlockStyleConfig(
     @Px val leadingMargin: Int,
@@ -134,6 +135,22 @@ data class CodeBlockStyleConfig(
     val backgroundDrawable: Drawable,
     @Px val topPadding: Int = 0,
     @Px val endInset: Int = 0,
+    val lineColumn: LineColumnStyleConfig? = null,
+)
+
+/**
+ * Style of the line number column of code blocks. Every line of the layout is numbered, wrapped lines included.
+ *
+ * @property textColor The color of the numbers
+ * @property backgroundColor The color of the column behind the numbers
+ * @property textSize The size of the numbers, in px
+ * @property gap The space between the column and the code, in px
+ */
+data class LineColumnStyleConfig(
+    @ColorInt val textColor: Int,
+    @ColorInt val backgroundColor: Int,
+    @Px val textSize: Float,
+    @Px val gap: Int,
 )
 
 /**

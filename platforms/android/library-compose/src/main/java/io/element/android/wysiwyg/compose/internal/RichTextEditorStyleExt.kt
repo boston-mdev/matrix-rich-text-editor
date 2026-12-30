@@ -37,6 +37,7 @@ import io.element.android.wysiwyg.compose.RichTextEditorStyle
 import io.element.android.wysiwyg.compose.TextStyle
 import io.element.android.wysiwyg.view.BulletListStyleConfig
 import io.element.android.wysiwyg.view.CodeBlockStyleConfig
+import io.element.android.wysiwyg.view.LineColumnStyleConfig
 import io.element.android.wysiwyg.view.InlineCodeStyleConfig
 import io.element.android.wysiwyg.view.PillStyleConfig
 import io.element.android.wysiwyg.view.QuoteStyleConfig
@@ -116,6 +117,14 @@ internal fun CodeBlockStyle.toStyleConfig(context: Context): CodeBlockStyleConfi
         backgroundDrawable = background.drawable,
         topPadding = with(density) { topPadding.toPx().roundToInt() },
         endInset = with(density) { endInset.toPx().roundToInt() },
+        lineColumn = lineColumn?.let {
+            LineColumnStyleConfig(
+                textColor = it.textColor.toArgb(),
+                backgroundColor = it.backgroundColor.toArgb(),
+                textSize = with(density) { it.textSize.toPx() },
+                gap = with(density) { it.gap.toPx().roundToInt() },
+            )
+        },
     )
 }
 

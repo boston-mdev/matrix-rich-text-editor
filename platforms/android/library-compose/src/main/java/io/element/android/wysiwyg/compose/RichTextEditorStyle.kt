@@ -65,6 +65,17 @@ data class CodeBlockStyle(
     val topPadding: Dp = 0.dp,
     /** Space between the end of the background and the end of the text area. */
     val endInset: Dp = 0.dp,
+    /** The line number column on the left of the code, or null to hide it. */
+    val lineColumn: LineColumnStyle? = null,
+)
+
+/** Style of the line number column of code blocks. Every line of the layout is numbered. */
+data class LineColumnStyle(
+    val textColor: Color,
+    val backgroundColor: Color,
+    val textSize: TextUnit,
+    /** Space between the column and the code. */
+    val gap: Dp,
 )
 
 data class InlineCodeStyle(
