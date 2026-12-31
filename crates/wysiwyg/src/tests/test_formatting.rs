@@ -595,9 +595,9 @@ fn splitting_a_formatting_tag_across_two_lines() {
     model.replace_text(utf16("foo"));
     assert_eq!(tx(&model), "<del>foo|</del>");
     model.enter();
-    assert_eq!(tx(&model), "<p><del>foo</del></p><p><del>|</del></p>");
+    assert_eq!(tx(&model), "<p><del>foo</del></p><p>&nbsp;|</p>");
     model.replace_text(utf16("bar"));
-    assert_eq!(tx(&model), "<p><del>foo</del></p><p><del>bar|</del></p>");
+    assert_eq!(tx(&model), "<p><del>foo</del></p><p>bar|</p>");
 }
 
 #[test]
@@ -607,16 +607,16 @@ fn splitting_a_formatting_tag_across_multiple_lines() {
     model.replace_text(utf16("foo"));
     assert_eq!(tx(&model), "<del>foo|</del>");
     model.enter();
-    assert_eq!(tx(&model), "<p><del>foo</del></p><p><del>|</del></p>");
+    assert_eq!(tx(&model), "<p><del>foo</del></p><p>&nbsp;|</p>");
     model.enter();
     assert_eq!(
         tx(&model),
-        "<p><del>foo</del></p><p>&nbsp;</p><p><del>|</del></p>"
+        "<p><del>foo</del></p><p>&nbsp;</p><p>&nbsp;|</p>"
     );
     model.replace_text(utf16("bar"));
     assert_eq!(
         tx(&model),
-        "<p><del>foo</del></p><p>&nbsp;</p><p><del>bar|</del></p>"
+        "<p><del>foo</del></p><p>&nbsp;</p><p>bar|</p>"
     );
 }
 
@@ -627,21 +627,21 @@ fn splitting_a_formatting_tag_multiple_times_across_multiple_lines() {
     model.replace_text(utf16("foo"));
     assert_eq!(tx(&model), "<del>foo|</del>");
     model.enter();
-    assert_eq!(tx(&model), "<p><del>foo</del></p><p><del>|</del></p>");
+    assert_eq!(tx(&model), "<p><del>foo</del></p><p>&nbsp;|</p>");
     model.enter();
     assert_eq!(
         tx(&model),
-        "<p><del>foo</del></p><p>&nbsp;</p><p><del>|</del></p>"
+        "<p><del>foo</del></p><p>&nbsp;</p><p>&nbsp;|</p>"
     );
     model.replace_text(utf16("bar"));
     assert_eq!(
         tx(&model),
-        "<p><del>foo</del></p><p>&nbsp;</p><p><del>bar|</del></p>"
+        "<p><del>foo</del></p><p>&nbsp;</p><p>bar|</p>"
     );
     model.enter();
     assert_eq!(
         tx(&model),
-        "<p><del>foo</del></p><p>&nbsp;</p><p><del>bar</del></p><p><del>|</del></p>"
+        "<p><del>foo</del></p><p>&nbsp;</p><p>bar</p><p>&nbsp;|</p>"
     );
 }
 

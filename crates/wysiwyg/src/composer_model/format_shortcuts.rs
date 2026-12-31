@@ -616,6 +616,27 @@ mod test {
     }
 
     #[test]
+    fn typing_space_then_text_after_any_inline_format_continues_as_plain_text() {
+        for (html, expected) in [
+            ("<strong>abc|</strong>", "<strong>abc</strong> x|"),
+            ("<em>abc|</em>", "<em>abc</em> x|"),
+            ("<del>abc|</del>", "<del>abc</del> x|"),
+            (
+                "<a href=\"https://x.y\">abc|</a>",
+                "<a href=\"https://x.y\">abc</a> x|",
+            ),
+            (
+                "<font data-mx-color=\"#ff0000\">abc|</font>",
+                "<span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">abc</span> x|",
+            ),
+        ] {
+            let mut model = cm(html);
+            type_text(&mut model, " x");
+            assert_eq!(tx(&model), expected, "for {html}");
+        }
+    }
+
+    #[test]
     fn exiting_an_empty_fence_code_block_then_typing_stays_outside() {
         let mut model = cm("|");
         type_text(&mut model, "```");

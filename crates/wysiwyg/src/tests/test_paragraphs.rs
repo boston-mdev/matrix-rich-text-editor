@@ -304,7 +304,7 @@ fn enter_after_setting_html_with_blockquote_containing_formatting() {
     model.enter();
     assert_eq!(
         tx(&model),
-        "<blockquote><p>A<b>test</b></p><p><b>|</b></p></blockquote>"
+        "<blockquote><p>A<b>test</b></p><p>&nbsp;|</p></blockquote>"
     );
 }
 
@@ -446,9 +446,7 @@ fn new_line_at_end_of_link_does_not_extend_it() {
                 <a href=\"test\">Test</a>\
             </b>\
         </p>\
-        <p>\
-            <b>|</b>\
-        </p>"
+        <p>&nbsp;|</p>"
     );
 }
 

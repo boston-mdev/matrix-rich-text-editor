@@ -893,7 +893,7 @@ fn create_link_after_enter_with_formatting_applied() {
     );
     assert_eq!(
         tx(&model),
-        "<p>test <strong>test</strong></p><p><a href=\"https://matrix.org\"><strong>test|</strong></a></p>",
+        "<p>test <strong>test</strong></p><p><a href=\"https://matrix.org\">test|</a></p>",
     );
 }
 

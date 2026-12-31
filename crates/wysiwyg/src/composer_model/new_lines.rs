@@ -8,9 +8,7 @@ use crate::dom::nodes::dom_node::DomNodeKind::{
     Generic, Link, List, ListItem, Paragraph,
 };
 use crate::dom::{Dom, DomLocation};
-use crate::{
-    ComposerModel, ComposerUpdate, DomNode, InlineFormatType, UnicodeString,
-};
+use crate::{ComposerModel, ComposerUpdate, DomNode, UnicodeString};
 
 impl<S> ComposerModel<S>
 where
@@ -23,6 +21,8 @@ where
     }
 
     pub(crate) fn do_enter(&mut self) -> ComposerUpdate<S> {
+        // A new line starts without the formats that were toggled on the previous one.
+        self.state.toggled_format_types.clear();
         let (s, e) = self.safe_selection();
         let range = self.state.dom.find_range(s, e);
 
@@ -330,10 +330,10 @@ fn pre_process_sub_tree<S: UnicodeString>(sub_tree: &mut Dom<S>) {
     // link nodes in the sub_tree, but we don't want that as links shouldn't grow when we add text
     // to its last index
     sub_tree.remove_nodes_matching(&|n| n.kind() == Link && n.is_empty());
-    // Same for inline code: pressing enter at the end of it starts the new line as plain text
+    // Same for inline formats (bold, italic, strike-through, underline, inline code and text color):
+    // pressing enter at the end of one starts the new line as plain text.
     sub_tree.remove_nodes_matching(&|n| {
-        n.kind() == DomNodeKind::Formatting(InlineFormatType::InlineCode)
-            && n.is_empty()
+        matches!(n.kind(), DomNodeKind::Formatting(_)) && n.is_empty()
     });
 }
 
@@ -375,6 +375,42 @@ mod test {
         let mut model = cm("🤗|");
         model.enter();
         assert_eq!(tx(&model), "<p>🤗</p><p>&nbsp;|</p>");
+    }
+
+    #[test]
+    fn enter_at_the_end_of_an_inline_format_continues_as_plain_text() {
+        for (html, expected) in [
+            ("<strong>abc|</strong>", "<p><strong>abc</strong></p><p>x|</p>"),
+            ("<em>abc|</em>", "<p><em>abc</em></p><p>x|</p>"),
+            ("<del>abc|</del>", "<p><del>abc</del></p><p>x|</p>"),
+            (
+                "<strong><em>abc|</em></strong>",
+                "<p><strong><em>abc</em></strong></p><p>x|</p>",
+            ),
+            (
+                "<a href=\"https://x.y\">abc|</a>",
+                "<p><a href=\"https://x.y\">abc</a></p><p>x|</p>",
+            ),
+            (
+                "<font data-mx-color=\"#ff0000\">abc|</font>",
+                "<p><span data-mx-color=\"#ff0000\" style=\"color: #ff0000;\">abc</span></p><p>x|</p>",
+            ),
+        ] {
+            let mut model = cm(html);
+            model.enter();
+            model.replace_text("x".into());
+            assert_eq!(tx(&model), expected, "for {html}");
+        }
+    }
+
+    #[test]
+    fn enter_in_the_middle_of_an_inline_format_keeps_the_format() {
+        let mut model = cm("<strong>ab|c</strong>");
+        model.enter();
+        assert_eq!(
+            tx(&model),
+            "<p><strong>ab</strong></p><p><strong>|c</strong></p>"
+        );
     }
 
     #[test]
