@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE in the repository root for full details.
 
-//! Typing shortcuts that turn `[text](url)`, `**bold**`, `_italic_`, `<del>strike</del>` and `` `code` `` into
+//! Typing shortcuts that turn `[text](url)`, `**bold**`, `_italic_`, `*italic*`, `<del>strike</del>` and `` `code` `` into
 //! formatted text as soon as the closing delimiter is typed.
 
 use crate::dom::nodes::dom_node::DomNodeKind;
@@ -56,7 +56,7 @@ struct FormatShortcut {
     word_edges_only: bool,
 }
 
-fn shortcuts() -> [FormatShortcut; 4] {
+fn shortcuts() -> [FormatShortcut; 5] {
     [
         FormatShortcut {
             open: "`",
@@ -68,6 +68,14 @@ fn shortcuts() -> [FormatShortcut; 4] {
             open: "**",
             close: "**",
             format: InlineFormatType::Bold,
+            word_edges_only: false,
+        },
+        // `*italic*` works inside words too (`text*italic*text`), unlike `_`; a `*` that belongs
+        // to `**` is left to bold (see the check in `apply_format_shortcuts`).
+        FormatShortcut {
+            open: "*",
+            close: "*",
+            format: InlineFormatType::Italic,
             word_edges_only: false,
         },
         FormatShortcut {
@@ -388,6 +396,13 @@ where
                 || content.ends_with(char::is_whitespace)
             {
                 continue;
+            }
+            if shortcut.open == "*" {
+                let before = without_close[..open_byte].chars().next_back();
+                let after = text[cursor_byte..].chars().next();
+                if before == Some('*') || after == Some('*') {
+                    continue;
+                }
             }
             if shortcut.word_edges_only {
                 let before = without_close[..open_byte].chars().next_back();
@@ -969,5 +984,43 @@ mod test {
         assert!(html.contains("data-mx-color=\"#0dbd8b\""), "{html}");
         assert!(!html.contains("{tone}"), "{html}");
         assert!(html.contains("<pre"), "{html}");
+    }
+
+    #[test]
+    fn typing_single_asterisks_applies_italic() {
+        let mut model = cm("|");
+        type_text(&mut model, "*abc*");
+        assert_eq!(tx(&model), "<em>abc|</em>");
+    }
+
+    #[test]
+    fn typing_single_asterisks_inside_a_word_applies_italic() {
+        let mut model = cm("|");
+        type_text(&mut model, "text*italic*");
+        assert_eq!(tx(&model), "text<em>italic|</em>");
+    }
+
+    #[test]
+    fn double_asterisks_stay_bold_not_italic() {
+        let mut model = cm("|");
+        type_text(&mut model, "**abc**");
+        assert_eq!(tx(&model), "<strong>abc|</strong>");
+    }
+
+    #[test]
+    fn spaced_asterisks_are_not_italic() {
+        let mut model = cm("|");
+        type_text(&mut model, "2 * 3 * 4");
+        assert_eq!(tx(&model), "2 * 3 * 4|");
+    }
+
+    #[test]
+    fn pasting_single_asterisks_applies_italic() {
+        assert_eq!(paste("text*italic*text"), "text<em>italic</em>text|");
+        assert_eq!(paste("*italic*"), "<em>italic|</em>");
+        assert_eq!(
+            paste("**bold** and *italic*"),
+            "<strong>bold</strong> and <em>italic|</em>"
+        );
     }
 }
