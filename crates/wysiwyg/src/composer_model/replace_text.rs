@@ -4,7 +4,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE in the repository root for full details.
 
+use crate::dom::html_source::HtmlSource;
 use crate::dom::nodes::dom_node::DomNodeKind;
+use crate::dom::parser::markdown::markdown_html_parser::MarkdownHTMLParser;
+use crate::dom::parser::parse;
 use crate::dom::nodes::DomNode;
 use crate::dom::unicode_string::UnicodeStrExt;
 use crate::dom::{DomLocation, Range};
@@ -111,6 +114,17 @@ where
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
         let is_space = new_text.to_string() == " ";
         let has_new_line = new_text.to_string().contains('\n');
+        // Pasted text with a fenced code block is read as markdown as a whole, line by line the
+        // markers would end up in the wrong blocks.
+        if has_new_line {
+            if let Some(html) = Self::block_markdown_to_html(&new_text, config)
+            {
+                self.state.start = Location::from(start);
+                self.state.end = Location::from(end);
+                self.replace_html(html, HtmlSource::Matrix);
+                return Ok(self.create_update_replace_all_with_menu_state());
+            }
+        }
         let inserted_len = new_text.len();
         let update = if config.text_color {
             self.replace_text_with_color_shortcuts_only(
@@ -156,6 +170,30 @@ where
         } else {
             Ok(update)
         }
+    }
+
+    /// The html of `text` when it holds a fenced code block (alone or in a quote) that can be
+    /// converted as markdown, `None` when it should be inserted as plain text.
+    fn block_markdown_to_html(
+        text: &S,
+        config: &HandoverConfig,
+    ) -> Option<S> {
+        let source = text.to_string();
+        let has_fence = config.code_block
+            && source.lines().any(|line| {
+                line.trim_start()
+                    .trim_start_matches('>')
+                    .trim_start()
+                    .starts_with("```")
+            });
+        // Quotes alone are applied line by line by the platforms; the markers only need to be read
+        // together with a code block, which they would otherwise split.
+        if !has_fence {
+            return None;
+        }
+        let html = MarkdownHTMLParser::to_html(text).ok()?;
+        parse::<S>(&html.to_string()).ok()?;
+        Some(html)
     }
 
     fn replace_text_with_color_shortcuts_only(

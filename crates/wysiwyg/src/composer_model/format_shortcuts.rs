@@ -881,4 +881,24 @@ mod test {
             assert!(html.contains(tag), "missing {tag} in {html}");
         }
     }
+
+    #[test]
+    fn pasting_a_code_block_in_a_quote_keeps_the_structure() {
+        let html = paste(
+            "> quote\n>\n> ```\n> code block in a quote\n> second line\n> ```",
+        );
+        assert!(html.contains("<blockquote>"), "{html}");
+        assert!(html.contains("<pre>"), "{html}");
+        assert!(html.contains("code block in a quote"), "{html}");
+        assert!(html.contains("second line"), "{html}");
+        assert!(!html.contains("&gt;"), "{html}");
+    }
+
+    #[test]
+    fn pasting_a_fenced_code_block_creates_a_code_block() {
+        let html = paste("No.7\n\n```\nline 1\nline 2\n```");
+        assert!(html.contains("<pre>"), "{html}");
+        assert!(html.contains("line 1"), "{html}");
+        assert!(!html.contains("```"), "{html}");
+    }
 }
