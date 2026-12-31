@@ -132,7 +132,13 @@ internal class EditorViewModel(
                     )
                 }
 
-                is EditorInputAction.ReplaceTextWithColorShortcuts ->
+                is EditorInputAction.ReplaceTextWithColorShortcuts -> {
+                    // TEMP DEBUG: the color names the editor knows when text is typed or pasted.
+                    android.util.Log.d(
+                        "ColorDebug",
+                        "input pasted=${action.pasted} value=${action.value.toString().replace("\n", "\\n")} " +
+                            "mapperKeys=${colorMaper.keys}"
+                    )
                     if (action.pasted || handoverConfig.allEnabled) {
                         composer?.replaceTextInWithColorShortcuts(action.value.toString(), action.start, action.end, colorMaper)
                     } else {
@@ -144,6 +150,7 @@ internal class EditorViewModel(
                             handoverConfig.toTypingShortcutConfig(),
                         )
                     }
+                }
 
                 is EditorInputAction.ReplaceTextSuggestion -> replaceTextSuggestion(action)
                 is EditorInputAction.InsertParagraph -> composer?.enter()

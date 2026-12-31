@@ -901,4 +901,73 @@ mod test {
         assert!(html.contains("line 1"), "{html}");
         assert!(!html.contains("```"), "{html}");
     }
+
+    /// Pastes `text` (a line starting with "> ") and quotes it like the platforms do afterwards.
+    fn paste_then_quote(text: &str) -> String {
+        let mut model = cm("|");
+        // Color names are not known by the core: the apps give them in a mapper loaded at runtime
+        // (see `setColorMapper`). Here only the `{#RRGGBB}(text)` form is used, so no color is repeated.
+        let colors = HashMap::new();
+        model
+            .replace_text_in_with_shortcuts(
+                utf16(text),
+                0,
+                0,
+                &colors,
+                &super::HandoverConfig::default(),
+            )
+            .unwrap();
+        model.delete_in(0, 2);
+        let end = model.get_content_as_plain_text().len();
+        model.select(end.into(), end.into());
+        model.quote();
+        model.get_content_as_message_html().to_string()
+    }
+
+    #[test]
+    fn formats_pasted_inside_a_quote_are_applied() {
+        let cases = [
+            ("> **bold** text", "<strong>bold</strong>"),
+            ("> _italic_ text", "<em>italic</em>"),
+            ("> <del>strike</del> text", "<del>strike</del>"),
+            ("> `code` text", "<code>code</code>"),
+            (
+                "> [link](https://matrix.org) text",
+                "<a href=\"https://matrix.org\">link</a>",
+            ),
+            ("> {#EB4E3B}(colored text) more", "data-mx-color=\"#eb4e3b\""),
+            ("> quoted {#0DBD8B}(colored text)", "data-mx-color=\"#0dbd8b\""),
+        ];
+        let mut failures = Vec::new();
+        for (text, expected) in cases {
+            let html = paste_then_quote(text);
+            if !html.contains("<blockquote>") || !html.contains(expected) {
+                failures.push(format!("{text:?} -> {html}"));
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    #[test]
+    fn pasting_a_fenced_block_message_applies_color_shortcuts() {
+        let mut model = cm("|");
+        let mut mapper = HashMap::new();
+        mapper.insert("tone".to_string(), "#EB4E3B".to_string());
+        model
+            .replace_text_in_with_shortcuts(
+                utf16(
+                    "No.1\n\n> quoted {tone}(named) {#0DBD8B}(hex)\n\n```\ncode\n```\n\nafter",
+                ),
+                0,
+                0,
+                &mapper,
+                &super::HandoverConfig::default(),
+            )
+            .unwrap();
+        let html = model.get_content_as_message_html().to_string();
+        assert!(html.contains("data-mx-color=\"#eb4e3b\""), "{html}");
+        assert!(html.contains("data-mx-color=\"#0dbd8b\""), "{html}");
+        assert!(!html.contains("{tone}"), "{html}");
+        assert!(html.contains("<pre"), "{html}");
+    }
 }

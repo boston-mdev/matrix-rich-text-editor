@@ -114,6 +114,7 @@ where
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
         let is_space = new_text.to_string() == " ";
         let has_new_line = new_text.to_string().contains('\n');
+        let new_text_has_color_shortcut = new_text.to_string().contains("}(");
         // Pasted text with a fenced code block is read as markdown as a whole, line by line the
         // markers would end up in the wrong blocks.
         if has_new_line {
@@ -122,6 +123,17 @@ where
                 self.state.start = Location::from(start);
                 self.state.end = Location::from(end);
                 self.replace_html(html, HtmlSource::Matrix);
+                // Markdown cannot express `{color}(text)`: it stays literal text in the html, so
+                // the color shortcuts are applied afterwards, with the colors of the mapper.
+                if config.text_color && new_text_has_color_shortcut {
+                    let (_, cursor) = self.safe_selection();
+                    self.replace_text_with_color_shortcuts_only(
+                        S::default(),
+                        cursor,
+                        cursor,
+                        color_mapper,
+                    )?;
+                }
                 return Ok(self.create_update_replace_all_with_menu_state());
             }
         }
