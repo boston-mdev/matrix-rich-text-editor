@@ -48,6 +48,20 @@ internal class BlockRenderer(
             layout.getCodeBlockTopSpacing(text, actualStartLine)
         val bottom = layout.getLineBottom(actualEndLine) - layout.getQuoteBottomSpacing(text, actualEndLine) -
             layout.getCodeBlockBottomSpacing(text, actualEndLine)
+        // TEMP DEBUG: geometry of the block background.
+        android.util.Log.d(
+            "BlockDebug",
+            "spanType=${spanType.simpleName} lines=$actualStartLine..$actualEndLine " +
+                "lineTop=${layout.getLineTop(actualStartLine)} lineBottom=${layout.getLineBottom(actualEndLine)} " +
+                "quoteTop=${layout.getQuoteTopSpacing(text, actualStartLine)} quoteBottom=${layout.getQuoteBottomSpacing(text, actualEndLine)} " +
+                "codeTop=${layout.getCodeBlockTopSpacing(text, actualStartLine)} codeBottom=${layout.getCodeBlockBottomSpacing(text, actualEndLine)} " +
+                "vPad=$verticalPadding top=$top bottom=$bottom " +
+                "spans=" + text.getSpans(0, text.length, Any::class.java)
+                .filter { it is io.element.android.wysiwyg.view.spans.QuoteSpan || it is CodeBlockSpan }
+                .joinToString { "${it.javaClass.simpleName}[${text.getSpanStart(it)}..${text.getSpanEnd(it)}]" } +
+                " text=" + text.toString().replace("\n", "\\n") +
+                " lineStarts=" + (0 until layout.lineCount).joinToString { layout.getLineStart(it).toString() }
+        )
         drawable.setBounds(
             if (leadingMargin > 0) leadingMargin - horizontalPadding else horizontalPadding,
             top + verticalPadding,

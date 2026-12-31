@@ -103,6 +103,21 @@ class CodeBlockSpan(
             fm.bottom = it.bottom
         }
         val spanned = text as Spanned
+        // The quotes around the block have a higher priority, so they have already added their margins
+        // and paddings to the metrics that were just replaced: add them again.
+        for (quote in spanned.getSpans(start, end, QuoteSpan::class.java)) {
+            val quoteStart = spanned.getSpanStart(quote)
+            val quoteEnd = spanned.getSpanEnd(quote)
+            if (quoteStart < 0) continue
+            if (start <= quoteStart && quote.topSpacing > 0) {
+                fm.ascent -= quote.topSpacing
+                fm.top -= quote.topSpacing
+            }
+            if (end >= quoteEnd && quote.bottomSpacing > 0) {
+                fm.descent += quote.bottomSpacing
+                fm.bottom += quote.bottomSpacing
+            }
+        }
         // The 4th parameter of chooseHeight is a vertical position, not a text offset, so the
         // span's own start offset is what identifies its first line.
         val spanStart = spanned.getSpanStart(this)
