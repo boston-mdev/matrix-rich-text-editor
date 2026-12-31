@@ -239,6 +239,35 @@ where
 
     /// Looks for a complete shortcut whose closing delimiter ends exactly at the cursor, removes
     /// its delimiters and formats the text between them. Returns whether something was applied.
+    /// Applies the shortcuts that end anywhere between `begin` and `end` (for pasted text), from the
+    /// end backwards so the positions still to check are not moved. Leaves the cursor at the end of
+    /// the text, wherever the conversions moved it.
+    pub(crate) fn apply_format_shortcuts_between(
+        &mut self,
+        begin: usize,
+        end: usize,
+        config: &HandoverConfig,
+    ) -> bool {
+        let initial_len = self.state.dom.text_len();
+        let mut changed = false;
+        let mut position = end;
+        while position > begin {
+            self.state.start = Location::from(position);
+            self.state.end = Location::from(position);
+            if self.apply_format_shortcuts(config) {
+                changed = true;
+                let (_, cursor) = self.safe_selection();
+                position = position.min(cursor);
+            }
+            position = position.saturating_sub(1);
+        }
+        let removed = initial_len.saturating_sub(self.state.dom.text_len());
+        let final_cursor = end.saturating_sub(removed);
+        self.state.start = Location::from(final_cursor);
+        self.state.end = Location::from(final_cursor);
+        changed
+    }
+
     pub(crate) fn apply_format_shortcuts(
         &mut self,
         config: &HandoverConfig,
@@ -824,6 +853,32 @@ mod test {
         let html = paste("No.7\n\n```\nline 1\nline 2\nline 3\n```\n");
         for part in ["No.7", "line 1", "line 2", "line 3"] {
             assert!(html.contains(part), "missing {part} in {html}");
+        }
+    }
+
+    #[test]
+    fn pasting_a_link_in_the_middle_of_the_text_is_converted() {
+        let html = paste("[link](https://matrix.org) in a quote");
+        assert!(
+            html.contains("<a href=\"https://matrix.org\">link</a> in a quote"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn pasting_a_link_after_a_quote_marker_is_converted() {
+        let html = paste("> [link](https://matrix.org) in a quote");
+        assert!(
+            html.contains("<a href=\"https://matrix.org\">link</a> in a quote"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn pasting_several_shortcuts_converts_all_of_them() {
+        let html = paste("**a** and `b` and [c](https://example.org) end");
+        for tag in ["<strong>a</strong>", "<code>b</code>", "<a href=\"https://example.org\">c</a>"] {
+            assert!(html.contains(tag), "missing {tag} in {html}");
         }
     }
 }

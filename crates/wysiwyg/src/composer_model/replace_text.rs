@@ -15,6 +15,9 @@ use crate::{
 use std::cmp::min;
 use std::collections::HashMap;
 
+/// Pasted texts longer than this are not scanned for markdown shortcuts.
+const MAX_PASTED_SHORTCUT_LEN: usize = 4000;
+
 fn translate_position(
     position: usize,
     removed_ranges: &[(usize, usize)],
@@ -108,6 +111,7 @@ where
     ) -> Result<ComposerUpdate<S>, crate::TextColorError> {
         let is_space = new_text.to_string() == " ";
         let has_new_line = new_text.to_string().contains('\n');
+        let inserted_len = new_text.len();
         let update = if config.text_color {
             self.replace_text_with_color_shortcuts_only(
                 new_text,
@@ -126,7 +130,21 @@ where
             }
         };
         // `**bold**`, `_italic_`, `<del>strike</del>`, `` `code` ``, links and ``` are applied as they are typed.
-        if self.apply_format_shortcuts(config)
+        // Pasted markdown is converted wherever it ends, not only right before the cursor.
+        let pasted_converted = if (2..=MAX_PASTED_SHORTCUT_LEN)
+            .contains(&inserted_len)
+        {
+            let (_, cursor) = self.safe_selection();
+            self.apply_format_shortcuts_between(
+                cursor.saturating_sub(inserted_len),
+                cursor,
+                config,
+            )
+        } else {
+            false
+        };
+        if pasted_converted
+            || self.apply_format_shortcuts(config)
             || (is_space && self.reset_formats_after_space())
         {
             Ok(self.create_update_replace_all_with_menu_state())
