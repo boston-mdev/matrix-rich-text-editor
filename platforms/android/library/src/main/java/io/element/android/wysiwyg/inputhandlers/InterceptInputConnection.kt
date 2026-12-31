@@ -201,8 +201,9 @@ internal class InterceptInputConnection(
                     }
                     result
                 }
-                // This only happens when a new line key stroke is received
-                newText?.lastOrNull() == '\n' -> {
+                // This only happens when a new line key stroke is received. A longer text that ends with a
+                // new line (pasted text, for instance) is inserted as it is by the branches below.
+                newText?.length == 1 && newText.lastOrNull() == '\n' -> {
                     val (cStart, cEnd) = EditorIndexMapper.fromEditorToComposer(start, end, editable)
                         ?: error("Invalid indexes in composer $start, $end")
                     processInput(EditorInputAction.ReplaceTextWithColorShortcuts(cStart, cEnd, "\n"))

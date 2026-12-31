@@ -38,8 +38,13 @@ impl MarkdownHTMLParser {
         // correct way to handle a text block in Markdown. But it breaks our
         // assumption regarding the HTML markup. So let's remove it.
         let html = {
-            // only remove the external <p> if there is only one
-            if html.starts_with("<p>") && html.matches("<p>").count() == 1 {
+            // only remove the external <p> if there is only one, and nothing else follows it
+            // (a paragraph followed by a code block, for instance, must be kept as it is)
+            if html.starts_with("<p>")
+                && html.ends_with("</p>\n")
+                && html.matches("<p>").count() == 1
+                && html.matches("</p>").count() == 1
+            {
                 let p = "<p>".len();
                 let ppnl = "</p>\n".len();
 
@@ -70,5 +75,37 @@ impl MarkdownHTMLParser {
             .replace("\n</code>", "</code>");
 
         Ok(S::from(html))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MarkdownHTMLParser;
+    use widestring::Utf16String;
+
+    fn to_html(markdown: &str) -> String {
+        MarkdownHTMLParser::to_html(&Utf16String::from_str(markdown))
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn a_single_paragraph_is_not_wrapped() {
+        assert_eq!(to_html("abc"), "abc");
+    }
+
+    #[test]
+    fn a_paragraph_followed_by_a_code_block_keeps_valid_html() {
+        let html = to_html("No.7\n\n```\nline 1\nline 2\n```");
+        assert!(html.starts_with("<p>No.7</p>"), "{html}");
+        assert!(html.ends_with("</code></pre>"), "{html}");
+        assert!(html.contains("line 1"), "{html}");
+    }
+
+    #[test]
+    fn a_paragraph_followed_by_a_quote_keeps_valid_html() {
+        let html = to_html("No.9\n\n> a quote");
+        assert!(html.starts_with("<p>No.9</p>"), "{html}");
+        assert!(html.ends_with("</blockquote>"), "{html}");
     }
 }

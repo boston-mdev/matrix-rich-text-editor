@@ -796,4 +796,34 @@ mod test {
             .unwrap();
         assert_eq!(tx(&model), "<strong>abc|</strong>");
     }
+
+    fn paste(text: &str) -> String {
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_shortcuts(
+                utf16(text),
+                0,
+                0,
+                &HashMap::new(),
+                &super::HandoverConfig::default(),
+            )
+            .unwrap();
+        tx(&model)
+    }
+
+    #[test]
+    fn pasting_several_lines_keeps_their_text() {
+        let html = paste("No.7\n\nline 1\nline 2\nline 3\n");
+        for part in ["No.7", "line 1", "line 2", "line 3"] {
+            assert!(html.contains(part), "missing {part} in {html}");
+        }
+    }
+
+    #[test]
+    fn pasting_a_fenced_code_block_keeps_its_text() {
+        let html = paste("No.7\n\n```\nline 1\nline 2\nline 3\n```\n");
+        for part in ["No.7", "line 1", "line 2", "line 3"] {
+            assert!(html.contains(part), "missing {part} in {html}");
+        }
+    }
 }
