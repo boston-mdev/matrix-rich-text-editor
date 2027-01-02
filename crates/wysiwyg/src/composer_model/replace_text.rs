@@ -198,9 +198,19 @@ where
                     .trim_start()
                     .starts_with("```")
             });
+        let has_list = config.list
+            && source
+                .lines()
+                .filter(|line| {
+                    super::format_shortcuts::is_markdown_list_line(
+                        line.trim_start().trim_start_matches('>').trim_start(),
+                    )
+                })
+                .count()
+                > 0;
         // Quotes alone are applied line by line by the platforms; the markers only need to be read
-        // together with a code block, which they would otherwise split.
-        if !has_fence {
+        // together with a code block or a list, which they would otherwise split.
+        if !has_fence && !has_list {
             return None;
         }
         let html = MarkdownHTMLParser::to_html(text).ok()?;

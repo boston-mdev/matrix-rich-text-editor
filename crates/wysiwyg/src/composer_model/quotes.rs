@@ -162,7 +162,8 @@ mod test {
 
     #[test]
     fn quote_pasted_lines_keeps_following_paragraphs_in_order() {
-        let text = "1.a\n2. b\n> 3.c\n> 4.d\n5.e\n6.f\n> 7. g\n> 8. h\n9. i";
+        // Plain lines (not `1. ` style ones, which a paste turns into a list).
+        let text = "a-1\nb-2\n> c-3\n> d-4\ne-5\nf-6\n> g-7\n> h-8\ni-9";
         let mut model = cm("|");
         model
             .replace_text_in_with_color_shortcuts(
@@ -192,7 +193,7 @@ mod test {
 
         assert_eq!(
             model.get_content_as_html().to_string(),
-            "<p>1.a</p><p>2. b</p><blockquote><p>3.c</p><p>4.d</p></blockquote><p>5.e</p><p>6.f</p><blockquote><p>7. g</p><p>8. h</p></blockquote><p>9. i</p>"
+            "<p>a-1</p><p>b-2</p><blockquote><p>c-3</p><p>d-4</p></blockquote><p>e-5</p><p>f-6</p><blockquote><p>g-7</p><p>h-8</p></blockquote><p>i-9</p>"
         );
     }
 

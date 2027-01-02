@@ -18,6 +18,7 @@ data class HandoverConfig(
     val enabledQuote: Boolean = true,
     val enabledLink: Boolean = true,
     val enabledTextColor: Boolean = true,
+    val enabledList: Boolean = true,
 ) {
     internal val allEnabled: Boolean
         get() = this == HandoverConfig()
@@ -30,5 +31,6 @@ data class HandoverConfig(
         codeBlock = enabledCodeBlock,
         link = enabledLink,
         textColor = enabledTextColor,
+        list = enabledList,
     )
 }

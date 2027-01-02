@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE in the repository root for full details.
 
-//! Typing shortcuts that turn `[text](url)`, `**bold**`, `_italic_`, `*italic*`, `<del>strike</del>` and `` `code` `` into
+//! Typing shortcuts that turn `[text](url)`, `**bold**`, `__bold__`, `***bold italic***`, `_italic_`, `*italic*`, lists (`- `, `1. `), `<del>strike</del>` and `` `code` `` into
 //! formatted text as soon as the closing delimiter is typed.
 
 use crate::dom::nodes::dom_node::DomNodeKind;
@@ -20,6 +20,7 @@ pub struct HandoverConfig {
     pub code_block: bool,
     pub link: bool,
     pub text_color: bool,
+    pub list: bool,
 }
 
 impl Default for HandoverConfig {
@@ -32,6 +33,7 @@ impl Default for HandoverConfig {
             code_block: true,
             link: true,
             text_color: true,
+            list: true,
         }
     }
 }
@@ -56,8 +58,15 @@ struct FormatShortcut {
     word_edges_only: bool,
 }
 
-fn shortcuts() -> [FormatShortcut; 5] {
+fn shortcuts() -> [FormatShortcut; 7] {
     [
+        // `***bold italic***`: both formats at once (see `apply_format_shortcuts`).
+        FormatShortcut {
+            open: "***",
+            close: "***",
+            format: InlineFormatType::Bold,
+            word_edges_only: false,
+        },
         FormatShortcut {
             open: "`",
             close: "`",
@@ -85,12 +94,39 @@ fn shortcuts() -> [FormatShortcut; 5] {
             word_edges_only: false,
         },
         FormatShortcut {
+            open: "__",
+            close: "__",
+            format: InlineFormatType::Bold,
+            word_edges_only: true,
+        },
+        FormatShortcut {
             open: "_",
             close: "_",
             format: InlineFormatType::Italic,
             word_edges_only: true,
         },
     ]
+}
+
+/// `Some(false)` for `-`, `*`, `+` and `Some(true)` for `1.`, `12)` when `marker` is a list marker.
+fn list_marker(marker: &str) -> Option<bool> {
+    if matches!(marker, "-" | "*" | "+") {
+        return Some(false);
+    }
+    let digits = marker.strip_suffix(['.', ')'])?;
+    (!digits.is_empty()
+        && digits.len() <= 9
+        && digits.chars().all(|c| c.is_ascii_digit()))
+    .then_some(true)
+}
+
+/// Whether `line` starts with a list marker followed by a space (`- a`, `* a`, `1. a`).
+pub(crate) fn is_markdown_list_line(line: &str) -> bool {
+    let line = line.trim_start();
+    line.split_once(' ')
+        .is_some_and(|(marker, rest)| {
+            list_marker(marker).is_some() && !rest.trim().is_empty()
+        })
 }
 
 struct MarkdownLink<'a> {
@@ -144,6 +180,15 @@ where
                 })
             });
         is_plain
+    }
+
+    fn in_list_item(&self, start: usize, end: usize) -> bool {
+        self.state
+            .dom
+            .find_range(start, end)
+            .locations
+            .iter()
+            .any(|loc| loc.kind == DomNodeKind::ListItem)
     }
 
     /// Whether the text in `start..end` sits inside a formatting node of the given type.
@@ -370,8 +415,35 @@ where
             }
         }
 
+        // `- `, `* `, `+ ` and `1. ` at the start of a paragraph start a list.
+        if config.list {
+            if let Some(marker) = before_cursor.strip_suffix(' ') {
+                if let Some(ordered) = list_marker(marker) {
+                    let open_start = base;
+                    if self.is_plain_text_range(open_start, cursor)
+                        && !self.in_list_item(open_start, cursor)
+                    {
+                        self.do_replace_text_in(S::default(), open_start, cursor);
+                        self.state.start = Location::from(open_start);
+                        self.state.end = Location::from(open_start);
+                        if ordered {
+                            self.ordered_list();
+                        } else {
+                            self.unordered_list();
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
+
         for shortcut in shortcuts() {
-            if !config.enables(&shortcut.format) {
+            let enabled = if shortcut.open == "***" {
+                config.bold && config.italic
+            } else {
+                config.enables(&shortcut.format)
+            };
+            if !enabled {
                 continue;
             }
             let before_cursor = &text[..cursor_byte];
@@ -396,6 +468,14 @@ where
                 || content.ends_with(char::is_whitespace)
             {
                 continue;
+            }
+            if shortcut.open == "**" {
+                // `***a***` is bold italic; the extra stars are not part of a bold delimiter.
+                let before = without_close[..open_byte].chars().next_back();
+                let after = text[cursor_byte..].chars().next();
+                if before == Some('*') || after == Some('*') {
+                    continue;
+                }
             }
             if shortcut.open == "*" {
                 let before = without_close[..open_byte].chars().next_back();
@@ -430,6 +510,10 @@ where
             self.state.start = Location::from(open_start);
             self.state.end = Location::from(new_end);
             match shortcut.format {
+                InlineFormatType::Bold if shortcut.open == "***" => {
+                    self.bold();
+                    self.italic()
+                }
                 InlineFormatType::Bold => self.bold(),
                 InlineFormatType::Italic => self.italic(),
                 InlineFormatType::StrikeThrough => self.strike_through(),
@@ -615,7 +699,7 @@ mod test {
         use crate::action_state::ActionState;
         use crate::{ComposerAction, Location, MenuState};
         let mut ui: HashMap<ComposerAction, ActionState> = HashMap::new();
-        let mut run = |model: &mut crate::ComposerModel<widestring::Utf16String>,
+        let run = |model: &mut crate::ComposerModel<widestring::Utf16String>,
                        text: &str,
                        ui: &mut HashMap<ComposerAction, ActionState>| {
             let (pos, end) = model.safe_selection();
@@ -804,6 +888,7 @@ mod test {
             code_block: false,
             link: false,
             text_color: true,
+            list: false,
         };
         let mut model = cm("|");
         let text = "**a** _b_ `c` <del>d</del> [e](f) ```g";
@@ -1022,5 +1107,94 @@ mod test {
             paste("**bold** and *italic*"),
             "<strong>bold</strong> and <em>italic|</em>"
         );
+    }
+
+    #[test]
+    fn typing_double_underscores_applies_bold() {
+        let mut model = cm("|");
+        type_text(&mut model, "__abc__");
+        assert_eq!(tx(&model), "<strong>abc|</strong>");
+    }
+
+    #[test]
+    fn dunder_names_inside_words_are_left_alone() {
+        let mut model = cm("|");
+        type_text(&mut model, "my__var__name");
+        assert_eq!(tx(&model), "my__var__name|");
+    }
+
+    #[test]
+    fn typing_triple_asterisks_applies_bold_and_italic() {
+        let mut model = cm("|");
+        type_text(&mut model, "***abc***");
+        let html = tx(&model);
+        assert!(html.contains("<strong>") && html.contains("<em>"), "{html}");
+        assert!(html.contains("abc") && !html.contains('*'), "{html}");
+    }
+
+    #[test]
+    fn pasting_triple_asterisks_applies_bold_and_italic() {
+        let html = paste("x ***abc*** y");
+        assert!(html.contains("<strong>") && html.contains("<em>"), "{html}");
+        assert!(!html.contains('*'), "{html}");
+    }
+
+    #[test]
+    fn typing_dash_and_space_starts_an_unordered_list() {
+        for marker in ["- ", "* ", "+ "] {
+            let mut model = cm("|");
+            type_text(&mut model, &format!("{marker}item"));
+            assert_eq!(tx(&model), "<ul><li>item|</li></ul>", "{marker}");
+        }
+    }
+
+    #[test]
+    fn typing_number_and_space_starts_an_ordered_list() {
+        for marker in ["1. ", "12) "] {
+            let mut model = cm("|");
+            type_text(&mut model, &format!("{marker}item"));
+            assert_eq!(tx(&model), "<ol><li>item|</li></ol>", "{marker}");
+        }
+    }
+
+    #[test]
+    fn a_marker_after_text_or_inside_a_list_is_not_a_new_list() {
+        let mut model = cm("|");
+        type_text(&mut model, "a - b");
+        assert_eq!(tx(&model), "a - b|");
+        let mut model = cm("|");
+        type_text(&mut model, "- one");
+        type_text(&mut model, "\n");
+        type_text(&mut model, "- two");
+        let html = tx(&model);
+        assert!(html.contains("- two"), "{html}");
+    }
+
+    #[test]
+    fn list_shortcut_can_be_disabled() {
+        let config = super::HandoverConfig {
+            list: false,
+            ..Default::default()
+        };
+        let mut model = cm("|");
+        type_with(&mut model, "- item", &config);
+        assert_eq!(tx(&model), "- item|");
+    }
+
+    #[test]
+    fn pasting_a_markdown_list_creates_a_list() {
+        let html = paste("- one\n- two\n- three");
+        assert!(html.contains("<ul>") && html.contains("<li>"), "{html}");
+        assert!(!html.contains("- "), "{html}");
+        let html = paste("1. one\n2. two");
+        assert!(html.contains("<ol>"), "{html}");
+    }
+
+    #[test]
+    fn pasting_a_list_with_formats_keeps_them() {
+        let html = paste("- **bold** item\n- *italic* item\n- [link](https://matrix.org) item");
+        assert!(html.contains("<strong>bold</strong>"), "{html}");
+        assert!(html.contains("<em>italic</em>"), "{html}");
+        assert!(html.contains("<a "), "{html}");
     }
 }

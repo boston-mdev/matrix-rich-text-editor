@@ -32,6 +32,7 @@ pub struct TypingShortcutConfig {
     pub code_block: bool,
     pub link: bool,
     pub text_color: bool,
+    pub list: bool,
 }
 
 impl From<TypingShortcutConfig> for wysiwyg::HandoverConfig {
@@ -44,6 +45,7 @@ impl From<TypingShortcutConfig> for wysiwyg::HandoverConfig {
             code_block: config.code_block,
             link: config.link,
             text_color: config.text_color,
+            list: config.list,
         }
     }
 }
