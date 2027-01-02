@@ -30,3 +30,5 @@ matrix-rich-text-editor-swift
 # Playwright
 platforms/web/playwright/test-results/
 platforms/web/playwright/html-report/
+
+testcase/

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE in the repository root for full details.
 
-//! Typing shortcuts that turn `[text](url)`, `**bold**`, `__bold__`, `***bold italic***`, `_italic_`, `*italic*`, lists (`- `, `1. `), `<del>strike</del>` and `` `code` `` into
+//! Typing shortcuts that turn `[text](url)`, `**bold**`, `__bold__`, `***bold italic***`, `_italic_`, `*italic*`, lists (`- `, `1. `), `~~strike~~`, `<del>strike</del>` and `` `code` `` into
 //! formatted text as soon as the closing delimiter is typed.
 
 use crate::dom::nodes::dom_node::DomNodeKind;
@@ -50,6 +50,9 @@ impl HandoverConfig {
     }
 }
 
+/// How many times a pasted range is scanned for shortcuts that wrap other converted shortcuts.
+const MAX_SHORTCUT_PASSES: usize = 4;
+
 struct FormatShortcut {
     open: &'static str,
     close: &'static str,
@@ -58,7 +61,7 @@ struct FormatShortcut {
     word_edges_only: bool,
 }
 
-fn shortcuts() -> [FormatShortcut; 7] {
+fn shortcuts() -> [FormatShortcut; 8] {
     [
         // `***bold italic***`: both formats at once (see `apply_format_shortcuts`).
         FormatShortcut {
@@ -85,6 +88,12 @@ fn shortcuts() -> [FormatShortcut; 7] {
             open: "*",
             close: "*",
             format: InlineFormatType::Italic,
+            word_edges_only: false,
+        },
+        FormatShortcut {
+            open: "~~",
+            close: "~~",
+            format: InlineFormatType::StrikeThrough,
             word_edges_only: false,
         },
         FormatShortcut {
@@ -303,16 +312,27 @@ where
     ) -> bool {
         let initial_len = self.state.dom.text_len();
         let mut changed = false;
-        let mut position = end;
-        while position > begin {
-            self.state.start = Location::from(position);
-            self.state.end = Location::from(position);
-            if self.apply_format_shortcuts(config) {
-                changed = true;
-                let (_, cursor) = self.safe_selection();
-                position = position.min(cursor);
+        // A format around other formats (`*italic with **bold** inside*`) can only be found once the
+        // inner one is converted, so the range is scanned again until nothing changes.
+        for _ in 0..MAX_SHORTCUT_PASSES {
+            let removed_so_far =
+                initial_len.saturating_sub(self.state.dom.text_len());
+            let mut position = end.saturating_sub(removed_so_far);
+            let mut pass_changed = false;
+            while position > begin {
+                self.state.start = Location::from(position);
+                self.state.end = Location::from(position);
+                if self.apply_format_shortcuts(config) {
+                    pass_changed = true;
+                    let (_, cursor) = self.safe_selection();
+                    position = position.min(cursor);
+                }
+                position = position.saturating_sub(1);
             }
-            position = position.saturating_sub(1);
+            if !pass_changed {
+                break;
+            }
+            changed = true;
         }
         let removed = initial_len.saturating_sub(self.state.dom.text_len());
         let final_cursor = end.saturating_sub(removed);
@@ -376,6 +396,20 @@ where
                 let content_end = position(link.content_end_byte);
                 if self.is_plain_text_range(open_start, cursor) {
                     let url = link.url.to_owned();
+                    // Formats inside the link text (`[**bold**](url)`) are converted first: once
+                    // the link exists, its text is no longer plain text. Pasted text reaches this
+                    // point with the markers of the inner formats still in it.
+                    let length_before = self.state.dom.text_len();
+                    let inner_config = HandoverConfig { link: false, ..*config };
+                    self.apply_format_shortcuts_between(
+                        content_start,
+                        content_end,
+                        &inner_config,
+                    );
+                    let removed =
+                        length_before.saturating_sub(self.state.dom.text_len());
+                    let content_end = content_end - removed;
+                    let cursor = cursor - removed;
                     self.do_replace_text_in(S::default(), content_end, cursor);
                     self.do_replace_text_in(S::default(), open_start, content_start);
                     let new_end = open_start + (content_end - content_start);
@@ -468,6 +502,14 @@ where
                 || content.ends_with(char::is_whitespace)
             {
                 continue;
+            }
+            if shortcut.open == "~~" {
+                // `~~~` is not a strike-through delimiter (it is a fence).
+                let before = without_close[..open_byte].chars().next_back();
+                let after = text[cursor_byte..].chars().next();
+                if before == Some('~') || after == Some('~') {
+                    continue;
+                }
             }
             if shortcut.open == "**" {
                 // `***a***` is bold italic; the extra stars are not part of a bold delimiter.
@@ -1196,5 +1238,100 @@ mod test {
         assert!(html.contains("<strong>bold</strong>"), "{html}");
         assert!(html.contains("<em>italic</em>"), "{html}");
         assert!(html.contains("<a "), "{html}");
+    }
+
+    #[test]
+    fn typing_double_tildes_applies_strike_through() {
+        let mut model = cm("|");
+        type_text(&mut model, "~~abc~~");
+        assert_eq!(tx(&model), "<del>abc|</del>");
+    }
+
+    #[test]
+    fn tildes_with_spaces_or_a_third_tilde_are_not_strike_through() {
+        for text in ["~~ abc ~~", "~~~abc~~~", "~~~"] {
+            let mut model = cm("|");
+            type_text(&mut model, text);
+            assert!(!tx(&model).contains("<del>"), "{text}");
+        }
+    }
+
+    #[test]
+    fn pasting_double_tildes_applies_strike_through() {
+        // The cursor stays at the end of the pasted text.
+        assert_eq!(paste("a ~~old~~ new"), "a <del>old</del> new|");
+        assert_eq!(paste("~~old~~ new"), "<del>old</del> new|");
+    }
+
+    #[test]
+    fn double_tildes_can_be_disabled_with_strike_through() {
+        let config = super::HandoverConfig {
+            strike_through: false,
+            ..Default::default()
+        };
+        let mut model = cm("|");
+        type_with(&mut model, "~~abc~~", &config);
+        assert_eq!(tx(&model), "~~abc~~|");
+    }
+
+    #[test]
+    fn pasting_a_link_keeps_the_formats_inside_its_text() {
+        for (text, tag) in [
+            ("[**bold link**](https://example.com)", "<strong>"),
+            ("[*italic link*](https://example.com)", "<em>"),
+            ("[_italic link_](https://example.com)", "<em>"),
+            ("[~~old link~~](https://example.com)", "<del>"),
+            ("[`code link`](https://example.com)", "<code>"),
+        ] {
+            let html = paste(text);
+            assert!(html.contains("<a "), "{text}: {html}");
+            assert!(html.contains(tag), "{text}: {html}");
+            assert!(!html.contains(['*', '_', '~', '`']), "{text}: {html}");
+            assert!(!html.contains("]("), "{text}: {html}");
+        }
+    }
+
+    #[test]
+    fn pasting_a_link_with_formatted_and_plain_text_inside() {
+        let html = paste("Visit [the **bold** site](https://example.com) now");
+        assert!(html.contains("<a "), "{html}");
+        assert!(html.contains("<strong>bold</strong>"), "{html}");
+        assert!(html.contains("Visit "), "{html}");
+        assert!(html.contains(" now"), "{html}");
+        assert!(!html.contains("**"), "{html}");
+    }
+
+    #[test]
+    fn typing_a_link_with_bold_text_keeps_the_bold() {
+        let mut model = cm("|");
+        type_text(&mut model, "[**bold link**](https://example.com)");
+        let html = tx(&model);
+        assert!(html.contains("<a "), "{html}");
+        assert!(html.contains("<strong>"), "{html}");
+        assert!(!html.contains('*'), "{html}");
+    }
+
+    #[test]
+    fn pasting_a_format_around_other_formats_applies_all_of_them() {
+        for (text, outer, inner) in [
+            ("*italic with **bold** inside*", "<em>", "<strong>"),
+            ("**bold with *italic* inside**", "<strong>", "<em>"),
+            ("~~strike with **bold** inside~~", "<del>", "<strong>"),
+            ("_italic with **bold** inside_", "<em>", "<strong>"),
+        ] {
+            let html = paste(text);
+            assert!(html.contains(outer), "{text}: {html}");
+            assert!(html.contains(inner), "{text}: {html}");
+            assert!(!html.contains(['*', '_', '~', '`']), "{text}: {html}");
+        }
+    }
+
+    #[test]
+    fn typing_a_format_around_other_formats_applies_all_of_them() {
+        let mut model = cm("|");
+        type_text(&mut model, "*italic with **bold** inside*");
+        let html = tx(&model);
+        assert!(html.contains("<em>") && html.contains("<strong>"), "{html}");
+        assert!(!html.contains('*'), "{html}");
     }
 }
