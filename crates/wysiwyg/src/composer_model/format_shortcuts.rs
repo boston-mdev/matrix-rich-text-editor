@@ -145,14 +145,52 @@ struct MarkdownLink<'a> {
     url: &'a str,
 }
 
+/// Characters a backslash escapes in markdown, so the character is text and not a delimiter.
+const ESCAPABLE: &str = "\\`*_{}[]()#+-.!~<>|";
+
+/// Whether the character at `byte` is escaped: preceded by an odd number of backslashes.
+fn is_escaped(text: &str, byte: usize) -> bool {
+    text[..byte].chars().rev().take_while(|c| *c == '\\').count() % 2 == 1
+}
+
+/// The last `pattern` in `text` that is not escaped.
+fn rfind_unescaped(text: &str, pattern: &str) -> Option<usize> {
+    text.rmatch_indices(pattern)
+        .map(|(byte, _)| byte)
+        .find(|byte| !is_escaped(text, *byte))
+}
+
+/// Byte offsets of the backslashes of `text` that escape the character after them.
+fn escaping_backslashes(text: &str) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((byte, c)) = chars.next() {
+        if c == '\\' {
+            if let Some(&(_, next)) = chars.peek() {
+                if ESCAPABLE.contains(next) {
+                    found.push(byte);
+                    chars.next();
+                }
+            }
+        }
+    }
+    found
+}
+
 /// Parses `[content](url` (the closing parenthesis already removed) at the end of `text`.
 fn parse_link(text: &str) -> Option<MarkdownLink<'_>> {
     let url_open = text.rfind("](")?;
+    if is_escaped(text, url_open) {
+        return None;
+    }
     let url = &text[url_open + 2..];
     if url.is_empty() || url.contains(|c: char| c.is_whitespace() || "()[]".contains(c)) {
         return None;
     }
     let open_byte = text[..url_open].rfind('[')?;
+    if is_escaped(text, open_byte) {
+        return None;
+    }
     let content = &text[open_byte + 1..url_open];
     if content.is_empty() || content.contains(['\n', '\r', '[', ']']) {
         return None;
@@ -304,6 +342,47 @@ where
     /// Applies the shortcuts that end anywhere between `begin` and `end` (for pasted text), from the
     /// end backwards so the positions still to check are not moved. Leaves the cursor at the end of
     /// the text, wherever the conversions moved it.
+    /// Contiguous text runs of the document with the position of their first character.
+    fn text_segments(&self) -> Vec<(usize, String)> {
+        let mut segments: Vec<(usize, String)> = Vec::new();
+        let range = self.state.dom.find_range(0, self.state.dom.text_len());
+        for leaf in range.leaves() {
+            let DomNode::Text(text) =
+                self.state.dom.lookup_node(&leaf.node_handle)
+            else {
+                continue;
+            };
+            let part = text.data().to_string();
+            if let Some((base, previous)) = segments.last_mut() {
+                if *base + S::from(previous.as_str()).len() == leaf.position {
+                    previous.push_str(&part);
+                    continue;
+                }
+            }
+            segments.push((leaf.position, part));
+        }
+        segments
+    }
+
+    /// Removes the backslash of markdown escapes (`\*`, `\[`, `\\`) in `begin..end`, which is
+    /// plain text only: the escaped character stays, as text. Code and links are left as they are.
+    fn unescape_between(&mut self, begin: usize, end: usize) {
+        let mut positions = Vec::new();
+        for (base, text) in self.text_segments() {
+            for byte in escaping_backslashes(&text) {
+                let position = base + S::from(&text[..byte]).len();
+                if position >= begin && position < end {
+                    positions.push(position);
+                }
+            }
+        }
+        for position in positions.into_iter().rev() {
+            if self.is_plain_text_range(position, position + 1) {
+                self.do_replace_text_in(S::default(), position, position + 1);
+            }
+        }
+    }
+
     pub(crate) fn apply_format_shortcuts_between(
         &mut self,
         begin: usize,
@@ -334,6 +413,11 @@ where
             }
             changed = true;
         }
+        // Escapes are removed last, so the escaped delimiters were not read as formats above.
+        let removed_so_far = initial_len.saturating_sub(self.state.dom.text_len());
+        let length_before_unescape = self.state.dom.text_len();
+        self.unescape_between(begin, end.saturating_sub(removed_so_far));
+        changed |= self.state.dom.text_len() != length_before_unescape;
         let removed = initial_len.saturating_sub(self.state.dom.text_len());
         let final_cursor = end.saturating_sub(removed);
         self.state.start = Location::from(final_cursor);
@@ -388,7 +472,9 @@ where
 
         let before_cursor = &text[..cursor_byte];
         if let Some(without_close) =
-            before_cursor.strip_suffix(')').filter(|_| config.link)
+            before_cursor
+                .strip_suffix(')')
+                .filter(|_| config.link && !is_escaped(before_cursor, before_cursor.len() - 1))
         {
             if let Some(link) = parse_link(without_close) {
                 let open_start = position(link.open_byte);
@@ -485,7 +571,11 @@ where
             else {
                 continue;
             };
-            let Some(open_byte) = without_close.rfind(shortcut.open) else {
+            if is_escaped(before_cursor, without_close.len()) {
+                continue;
+            }
+            let Some(open_byte) = rfind_unescaped(without_close, shortcut.open)
+            else {
                 continue;
             };
             if shortcut.open == "`"
@@ -1333,5 +1423,76 @@ mod test {
         let html = tx(&model);
         assert!(html.contains("<em>") && html.contains("<strong>"), "{html}");
         assert!(!html.contains('*'), "{html}");
+    }
+
+    #[test]
+    fn pasting_escaped_delimiters_keeps_them_as_text() {
+        for (text, plain) in [
+            ("\\*not italic\\*", "*not italic*"),
+            ("\\*\\*not bold\\*\\*", "**not bold**"),
+            ("\\`not code\\`", "`not code`"),
+            ("\\[not](link)", "[not](link)"),
+            ("\\_not italic\\_", "_not italic_"),
+            ("\\~\\~not strike\\~\\~", "~~not strike~~"),
+            ("a \\\\ b", "a \\ b"),
+        ] {
+            let mut model = cm("|");
+            model
+                .replace_text_in_with_shortcuts(
+                    utf16(text),
+                    0,
+                    0,
+                    &HashMap::new(),
+                    &super::HandoverConfig::default(),
+                )
+                .unwrap();
+            assert_eq!(model.get_content_as_plain_text().to_string(), plain, "{text}");
+            let html = tx(&model);
+            for tag in ["<em>", "<strong>", "<code>", "<del>", "<a "] {
+                assert!(!html.contains(tag), "{text}: {html}");
+            }
+        }
+    }
+
+    #[test]
+    fn pasting_escapes_next_to_real_formats() {
+        let html = paste("\\*a\\* and *b* and **c**");
+        assert!(html.contains("*a* and "), "{html}");
+        assert!(html.contains("<em>b</em>"), "{html}");
+        // The cursor stays at the end of the pasted text, inside the last format.
+        assert!(html.contains("<strong>c|</strong>"), "{html}");
+    }
+
+    #[test]
+    fn pasting_other_backslashes_keeps_them() {
+        let mut model = cm("|");
+        model
+            .replace_text_in_with_shortcuts(
+                utf16("C:\\Users\\me and \\n and a\\"),
+                0,
+                0,
+                &HashMap::new(),
+                &super::HandoverConfig::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            model.get_content_as_plain_text().to_string(),
+            "C:\\Users\\me and \\n and a\\"
+        );
+    }
+
+    #[test]
+    fn pasting_an_escaped_bracket_and_a_real_link() {
+        let html = paste("\\[not](x) and [yes](https://matrix.org)");
+        assert!(html.contains("[not](x) and "), "{html}");
+        assert_eq!(html.matches("<a ").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn typing_escaped_delimiters_does_not_apply_formats() {
+        let mut model = cm("|");
+        type_text(&mut model, "\\*abc\\*");
+        let html = tx(&model);
+        assert!(!html.contains("<em>"), "{html}");
     }
 }
