@@ -9,3 +9,6 @@
 package io.element.android.wysiwyg.view.spans
 
 interface BlockSpan
+
+/** A code block: a block that can sit inside a quote and draws its own background. */
+interface CodeBlockLikeSpan

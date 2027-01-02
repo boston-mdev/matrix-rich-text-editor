@@ -173,7 +173,9 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         val spanStart = text.getSpanStart(this)
         val spanEnd = text.getSpanEnd(this)
         if (spanStart < 0 || spanEnd <= spanStart || Color.alpha(backgroundColor) == 0) return false
-        val nested = text.getSpans(spanStart, spanStart + 1, LeadingMarginSpan::class.java).any { it !== this }
+        // A code block starting with the quote sits inside it, it is not an outer margin.
+        val nested = text.getSpans(spanStart, spanStart + 1, LeadingMarginSpan::class.java)
+            .any { it !== this && it !is CodeBlockLikeSpan }
         if (nested) return false
         val firstLine = layout.getLineForOffset(spanStart)
         val lastLine = layout.getLineForOffset(spanEnd - 1)
@@ -181,7 +183,11 @@ class QuoteSpan : MetricAffectingSpan, LeadingMarginSpan, LineHeightSpan {
         val bottom = (layout.getLineBottom(lastLine) - marginBottom).toFloat()
         val ltr = layout.getParagraphDirection(firstLine) > 0
         val left = if (ltr) marginLeft.toFloat() else marginRight.toFloat()
-        val right = if (ltr) (layout.width - marginRight + endExtra).toFloat() else (layout.width - marginLeft).toFloat()
+        // Text can't wrap before the margin, so a code block in the quote can reach the end of the
+        // text area: the background then covers it instead of ending before it.
+        val holdsCodeBlock = text.getSpans(spanStart, spanEnd, CodeBlockLikeSpan::class.java).isNotEmpty()
+        val ltrRight = if (holdsCodeBlock) layout.width + endExtra else layout.width - marginRight + endExtra
+        val right = if (ltr) ltrRight.toFloat() else (layout.width - marginLeft).toFloat()
         if (right <= left) return false
         backgroundPaint.color = backgroundColor
         c.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, backgroundPaint)

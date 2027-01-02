@@ -37,7 +37,7 @@ class CodeBlockSpan(
     @ColorInt internal val lineColumnBackgroundColor: Int = 0,
     /** Space kept outside the background, above the first line and below the last one. */
     @Px private val verticalMargin: Int = 0,
-) : MetricAffectingSpan(), BlockSpan, LeadingMarginSpan, LineHeightSpan, UpdateAppearance,
+) : MetricAffectingSpan(), BlockSpan, CodeBlockLikeSpan, LeadingMarginSpan, LineHeightSpan, UpdateAppearance,
     PlainAtRoomMentionDisplaySpan {
 
     private val monoTypefaceSpan = TypefaceSpan("monospace")
