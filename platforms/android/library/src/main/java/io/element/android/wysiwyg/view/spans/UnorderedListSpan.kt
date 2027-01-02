@@ -25,9 +25,12 @@ class UnorderedListSpan(
     private val bulletRadius: Int,
     @IntRange(from = 0)
     private val level: Int = 0,
+    /** Minimum margin, so bullets and numbers of sibling lists share the same text start. */
+    @Px
+    private val minMargin: Int = 0,
 ) : LeadingMarginSpan, BlockSpan {
     override fun getLeadingMargin(first: Boolean): Int {
-        return 2 * bulletRadius + gapWidth
+        return maxOf(2 * bulletRadius + gapWidth, minMargin)
     }
 
     override fun drawLeadingMargin(
@@ -55,7 +58,7 @@ class UnorderedListSpan(
         }
 
         val yPosition = (baseline - bounds.height() / 2f)
-        val xPosition = (x + dir * bulletRadius).toFloat()
+        val xPosition = (x + dir * (getLeadingMargin(true) - gapWidth - bulletRadius)).toFloat()
 
         canvas.drawCircle(xPosition, yPosition, bulletRadius.toFloat(), paint)
         paint.style = style

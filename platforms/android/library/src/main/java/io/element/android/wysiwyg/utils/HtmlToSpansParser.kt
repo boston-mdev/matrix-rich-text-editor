@@ -303,7 +303,14 @@ internal class HtmlToSpansParser(
         val span = when (listParent?.tagName()) {
             "ul" -> {
                 val level = element.parents().count { it.tagName() == "ul" } - 1
-                UnorderedListSpan(gapWidth, bulletRadius, level)
+                val typeface = Typeface.defaultFromStyle(Typeface.NORMAL)
+                val paint = android.graphics.Paint().apply {
+                    this.textSize = 16.dpToPx()
+                    this.typeface = typeface
+                }
+                val bounds = android.graphics.Rect()
+                paint.getTextBounds("99.", 0, 3, bounds)
+                UnorderedListSpan(gapWidth, bulletRadius, level, bounds.width() + gapWidth)
             }
             "ol" -> {
                 val typeface = Typeface.defaultFromStyle(Typeface.NORMAL)
